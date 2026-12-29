@@ -11,13 +11,14 @@
 <meta name="apple-mobile-web-app-title" content="HandleApp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header><div class="w">
   <h1 id="title">Handlelista</h1>
   <div id="top"><div class="sum" id="sum"></div><div class="bar"><i id="fill"></i></div>
   <div class="row"><small id="cart"></small><small id="nop"></small></div></div>
+  <div id="top2" hidden><div class="row mnd"><button id="mf" aria-label="Forrige måned">‹</button><b id="mnavn"></b><button id="mn" aria-label="Neste måned">›</button></div><div class="sum" id="msum"></div><small id="minfo"></small></div>
 </div></header>
 
 <main class="w">
@@ -25,7 +26,7 @@
     <form class="add" id="addf"><input id="q" placeholder="Skriv inn en vare" aria-label="Skriv inn en vare" autocomplete="off"><button class="main" id="scanb" type="button">Skann</button></form>
     <div class="sug" id="sug"></div>
     <ul id="todo"></ul>
-    <div id="donebox"><div class="row sec"><h2>I korga</h2><button class="ghost" id="clear">Tøm handlede varer</button></div><ul id="done"></ul></div>
+    <div id="donebox"><h2 class="sec">I korga</h2><ul id="done"></ul><div class="btns"><button class="main" id="ferdig">Ferdig, lagre kvittering</button><button class="ghost" id="clear">Tøm uten å lagre</button></div></div>
   </section>
 
   <section id="v-reg" hidden>
@@ -33,24 +34,32 @@
     <ul id="reg"></ul>
   </section>
 
+  <section id="v-fb" hidden>
+    <div class="btns"><button class="main" id="nytt">Legg inn et kjøp</button></div>
+    <div id="kal"></div>
+    <h2 class="sec" id="kth"></h2><div id="kat"></div>
+    <h2 class="sec">Kvitteringer</h2><ul id="kvl"></ul>
+  </section>
+
   <section id="v-set" hidden>
     <div class="box"><h2>API-nøkkel fra Kassalapp</h2><p id="nstatus"></p>
       <form class="add" id="nform"><input id="nokkel" type="password" autocomplete="off" placeholder="Lim inn nøkkelen" aria-label="API-nøkkel"><button class="main">Lagre</button></form>
       <button class="ghost" id="nslett">Slett nøkkelen</button></div>
     <div class="box row"><label for="showp"><b>Vis priser</b><br><small>Slå av for en helt enkel liste</small></label><input id="showp" type="checkbox"></div>
-    <div class="box"><h2>Sikkerhetskopi</h2><p>Lista og varene ligger bare på denne telefonen. Ta en kopi av og til. Nøkkelen er ikke med.</p>
+    <div class="box"><h2>Sikkerhetskopi</h2><p>Lista, varene og kvitteringene ligger bare på denne telefonen. Ta en kopi av og til. Nøkkelen er ikke med.</p>
       <div class="btns"><button class="ghost" id="eksport">Lagre kopi</button><button class="ghost" id="importb">Hent inn kopi</button></div>
       <input id="importf" type="file" accept=".json,application/json" hidden></div>
     <div class="box"><h2>Om prisene</h2><p>Din egen pris går alltid først. Ellers bruker appen et anslag: midtprisen fra butikkene som har ferske priser i Kassalapp. Rema 1000, Kiwi og Coop har ikke det, så rett prisen når du ser den i butikken.</p></div>
   </section>
 </main>
 
-<nav><div class="w" id="nav"><button data-v="list">Liste</button><button data-v="reg">Varer</button><button data-v="set">Innstillinger</button></div></nav>
+<nav><div class="w" id="nav"><button data-v="list">Liste</button><button data-v="reg">Varer</button><button data-v="fb">Forbruk</button><button data-v="set">Oppsett</button></div></nav>
 <div id="toast" class="row" role="status" hidden><span id="tt"></span><button id="undo">Angre</button></div>
 
 <dialog id="scan" aria-labelledby="sh">
   <div class="row"><h2 id="sh">Skann vare</h2><button class="ghost" id="scanx">Ferdig</button></div>
-  <div id="cam"></div>
+  <div id="cam"><video id="video" playsinline muted autoplay></video><i id="sikte"></i></div>
+  <div class="row" id="kam" hidden><label for="zoom">Zoom</label><input id="zoom" type="range" step="0.1"><button class="ghost" id="lykt" aria-pressed="false">Lys</button></div>
   <p id="res" role="status"></p>
   <div class="btns" id="resb" hidden><button class="main" id="neste">Skann neste</button><button class="ghost" id="resed">Rett vare</button><button class="ghost" id="resun">Angre</button></div>
   <form id="unk" hidden>
@@ -60,6 +69,7 @@
     <p class="lab" id="ul">Ikon</p><div class="pick" id="uk" role="radiogroup" aria-labelledby="ul"></div>
     <div class="btns"><button class="main">Lagre og legg på lista</button><button type="button" class="ghost" id="uavbryt">Hopp over</button></div>
   </form>
+  <div class="btns"><button class="ghost" id="fotob">Får du det ikke til? Ta bilde av koden</button></div><input id="foto" type="file" accept="image/*" capture="environment" hidden>
   <form class="add" id="eform"><input id="ean" inputmode="numeric" autocomplete="off" placeholder="Eller skriv tallene under koden" aria-label="Strekkode"><button class="ghost">Slå opp</button></form>
 </dialog>
 
@@ -73,8 +83,18 @@
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="edel"></button><button type="button" class="ghost" id="ex">Avbryt</button></div>
 </form></dialog>
 
-<!-- Strekkodeleser, lastes fra nett første gang og lagres av sw.js -->
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
-<script src="app.js"></script>
+<dialog id="kv" aria-labelledby="kh"><form id="kf">
+  <h2 id="kh"></h2>
+  <div class="to"><div><label for="kd">Dato</label><input id="kd" type="date"></div><div><label for="kb">Butikk</label><input id="kb" autocomplete="off" placeholder="Valgfritt"></div></div>
+  <div class="sug" id="kbs"></div>
+  <div id="kl"></div>
+  <button type="button" class="ghost" id="kny">+ Legg til linje</button>
+  <div class="row ksum"><b>Sum varer</b><b id="ks"></b></div>
+  <label for="kt">Betalt totalt (valgfritt)</label><input id="kt" inputmode="decimal"><small>Fyll inn hvis kvitteringen viser noe annet enn summen over.</small>
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="kslett">Slett</button><button type="button" class="ghost" id="kx">Avbryt</button></div>
+</form></dialog>
+
+<script src="leser.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

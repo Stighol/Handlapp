@@ -50,3 +50,18 @@ img.pic{object-fit:contain;background:#fff;border-radius:6px}
 li.empty{display:block}
 .box{padding-block:20px;border-bottom:1px solid var(--line)}
 #showp{width:28px;min-height:28px;flex:none;accent-color:var(--act)}
+
+/* Versjon 2: skanner, kvitteringer og forbruk */
+nav div{grid-template-columns:repeat(4,1fr)}nav button{padding:0 4px;font-size:15px}
+#cam video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+#sikte{position:absolute;inset:14% 7%;border:3px solid #ffffffb3;border-radius:14px;pointer-events:none}#cam.ok #sikte{border-color:#4fe08a;border-width:6px}
+#kam label{margin:0}#zoom{flex:1;padding:0;border:0;accent-color:var(--act)}#lykt[aria-pressed=true]{background:var(--tag);color:var(--tagink)}
+.mnd{margin-top:8px}.mnd b{font-size:18px}.mnd button{background:#ffffff26;font-size:26px;line-height:1;width:48px;padding:0}.mnd b::first-letter{text-transform:uppercase}
+#kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:18px}#kal small{text-align:center}
+#kal button{padding:4px 0;min-height:52px;border-radius:8px;background:var(--soft);display:grid;align-content:start;justify-items:center;line-height:1.25}#kal span{font-size:14px}#kal b{font-size:13px;font-variant-numeric:tabular-nums}
+#kal .idag span{font-weight:800;text-decoration:underline}#kal [aria-pressed=true]{outline:3px solid var(--act)}
+summary{list-style:none;cursor:pointer;padding:12px 0 10px;border-bottom:1px solid var(--line)}summary::-webkit-details-marker{display:none}summary i{display:block;height:10px;border-radius:5px;margin-top:6px}
+details ul{padding:0 0 10px 14px}details li{justify-content:space-between;font-variant-numeric:tabular-nums}
+.to{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}input[type=date]{-webkit-appearance:none;appearance:none}
+.kl{display:grid;grid-template-columns:minmax(0,1fr) 52px 92px;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.kl .kn{grid-column:1/3}.kl input,.kl select{min-height:44px}.kl input{padding:0 10px}
+#kny{margin-top:12px}.ksum{padding:14px 0 0;font-size:18px}
