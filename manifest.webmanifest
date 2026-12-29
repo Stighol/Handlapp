@@ -1,0 +1,11 @@
+{
+  "name": "HandleApp",
+  "short_name": "HandleApp",
+  "lang": "nb",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#86204f",
+  "theme_color": "#86204f",
+  "icons": [{"src": "ikon.png", "sizes": "512x512", "type": "image/png"}]
+}

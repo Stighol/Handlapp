@@ -2,190 +2,79 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<title>Handleapp testside</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HandleApp</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0f17);--ink:light-dark(#2a1420,#f8eaf1);--dim:light-dark(#735a67,#c0a3b2);--line:light-dark(#eadfe5,#402735);--soft:light-dark(#f8f0f4,#2c1823);--act:light-dark(#86204f,#f292bd);--on:light-dark(#fff,#2a0c1a)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0 auto;max-width:620px;padding:0 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-h1{font-size:24px;margin:20px 0 4px}h2{font-size:19px;margin:28px 0 8px}p{margin:0 0 10px}small,.dim{color:var(--dim);font-size:14px}[hidden]{display:none!important}
-button,input{font:inherit;min-height:48px;border-radius:12px;padding:0 14px}
-button{border:0;background:var(--soft);color:inherit;font-weight:600;cursor:pointer}.main{background:var(--act);color:var(--on)}
-input{width:100%;border:1.5px solid var(--line);background:var(--bg);color:inherit}
-.row{display:flex;gap:8px}.row button{flex:none}.big{width:100%}
-#cam{background:#241019;border-radius:12px;overflow:hidden;margin-bottom:10px}
-ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}li b{text-align:right}
-#vare{display:flex;gap:14px;align-items:center;margin-bottom:8px}#vare img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:10px}
-pre{overflow:auto;max-height:320px;background:var(--soft);padding:12px;border-radius:10px;font-size:13px}
-</style>
+<meta name="theme-color" content="#86204f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HandleApp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>Testside for handleappen</h1>
-<p class="dim">Sjekker kameraet, API-nøkkelen og prisene fra Kassalapp.</p>
+<header><div class="w">
+  <h1 id="title">Handlelista</h1>
+  <div id="top"><div class="sum" id="sum"></div><div class="bar"><i id="fill"></i></div>
+  <div class="row"><small id="cart"></small><small id="nop"></small></div></div>
+</div></header>
 
-<h2>1. API-nøkkel</h2>
-<form class="row" id="nform"><input id="nokkel" type="password" autocomplete="off" placeholder="Lim inn nøkkelen" aria-label="API-nøkkel"><button class="main">Lagre</button></form>
-<p id="nstatus" class="dim" style="margin-top:8px"></p>
-<button id="slett" hidden>Slett nøkkelen fra telefonen</button>
+<main class="w">
+  <section id="v-list">
+    <form class="add" id="addf"><input id="q" placeholder="Skriv inn en vare" aria-label="Skriv inn en vare" autocomplete="off"><button class="main" id="scanb" type="button">Skann</button></form>
+    <div class="sug" id="sug"></div>
+    <ul id="todo"></ul>
+    <div id="donebox"><div class="row sec"><h2>I korga</h2><button class="ghost" id="clear">Tøm handlede varer</button></div><ul id="done"></ul></div>
+  </section>
 
-<h2>2. Skann en vare</h2>
-<div id="cam"></div>
-<button class="main big" id="start">Start kamera</button>
-<p class="dim" style="margin:12px 0 6px">Virker ikke kameraet? Skriv inn tallene under strekkoden:</p>
-<form class="row" id="eform"><input id="ean" inputmode="numeric" autocomplete="off" placeholder="13 siffer" aria-label="Strekkode"><button>Slå opp</button></form>
+  <section id="v-reg" hidden>
+    <p style="padding:18px 0 0"><small>Alt du har skannet eller skrevet inn. Trykk på varen for å rette den.</small></p>
+    <ul id="reg"></ul>
+  </section>
 
-<h2>3. Resultat</h2>
-<p id="melding" role="status">Ingen vare skannet ennå.</p>
-<div id="vare" hidden></div>
-<ul id="priser"></ul>
-<details id="raadel" hidden style="margin-top:14px"><summary>Rådata fra Kassalapp</summary><pre id="raa"></pre></details>
+  <section id="v-set" hidden>
+    <div class="box"><h2>API-nøkkel fra Kassalapp</h2><p id="nstatus"></p>
+      <form class="add" id="nform"><input id="nokkel" type="password" autocomplete="off" placeholder="Lim inn nøkkelen" aria-label="API-nøkkel"><button class="main">Lagre</button></form>
+      <button class="ghost" id="nslett">Slett nøkkelen</button></div>
+    <div class="box row"><label for="showp"><b>Vis priser</b><br><small>Slå av for en helt enkel liste</small></label><input id="showp" type="checkbox"></div>
+    <div class="box"><h2>Sikkerhetskopi</h2><p>Lista og varene ligger bare på denne telefonen. Ta en kopi av og til. Nøkkelen er ikke med.</p>
+      <div class="btns"><button class="ghost" id="eksport">Lagre kopi</button><button class="ghost" id="importb">Hent inn kopi</button></div>
+      <input id="importf" type="file" accept=".json,application/json" hidden></div>
+    <div class="box"><h2>Om prisene</h2><p>Din egen pris går alltid først. Ellers bruker appen et anslag: midtprisen fra butikkene som har ferske priser i Kassalapp. Rema 1000, Kiwi og Coop har ikke det, så rett prisen når du ser den i butikken.</p></div>
+  </section>
+</main>
 
-<h2>Testrapport</h2>
-<ul id="rapport"></ul>
-<button class="big" id="kopier" style="margin-top:14px">Kopier rapporten</button>
-<p class="dim" style="margin-top:8px">Nøkkelen er aldri med i rapporten.</p>
+<nav><div class="w" id="nav"><button data-v="list">Liste</button><button data-v="reg">Varer</button><button data-v="set">Innstillinger</button></div></nav>
+<div id="toast" class="row" role="status" hidden><span id="tt"></span><button id="undo">Angre</button></div>
 
-<!-- Strekkodeleser. Lastes fra nett, resten av koden ligger i denne fila. -->
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script>
-{
-const $ = id => document.getElementById(id);
-const LAGER = 'handleapp-kassalapp-nokkel';   // ligger bare i nettleseren på telefonen
-const API = 'https://kassal.app/api/v1/products/ean/';
-const liste = x => x == null ? [] : Array.isArray(x) ? x : [x];
-const kr = n => Number(n).toLocaleString('nb-NO', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' kr';
+<dialog id="scan" aria-labelledby="sh">
+  <div class="row"><h2 id="sh">Skann vare</h2><button class="ghost" id="scanx">Ferdig</button></div>
+  <div id="cam"></div>
+  <p id="res" role="status"></p>
+  <div class="btns" id="resb" hidden><button class="main" id="neste">Skann neste</button><button class="ghost" id="resed">Rett vare</button><button class="ghost" id="resun">Angre</button></div>
+  <form id="unk" hidden>
+    <label for="un">Hva heter varen?</label><input id="un" autocomplete="off">
+    <label for="up">Din pris (valgfritt)</label><input id="up" inputmode="decimal" placeholder="f.eks. 39,90">
+    <label for="ug">Kategori</label><select id="ug"></select>
+    <p class="lab" id="ul">Ikon</p><div class="pick" id="uk" role="radiogroup" aria-labelledby="ul"></div>
+    <div class="btns"><button class="main">Lagre og legg på lista</button><button type="button" class="ghost" id="uavbryt">Hopp over</button></div>
+  </form>
+  <form class="add" id="eform"><input id="ean" inputmode="numeric" autocomplete="off" placeholder="Eller skriv tallene under koden" aria-label="Strekkode"><button class="ghost">Slå opp</button></form>
+</dialog>
 
-// Lager et element med tekst. Data utenfra settes alltid inn som ren tekst.
-const el = (tag, tekst) => { const e = document.createElement(tag); if (tekst != null) e.textContent = tekst; return e; };
-const rad = (a, b) => { const li = el('li'); li.append(el('span', a), el('b', b)); return li; };
+<dialog id="edit" aria-labelledby="eh"><form id="ef">
+  <h2 id="eh">Rett vare</h2>
+  <div id="eqbox"><p class="lab">Antall</p><div class="qty"><button type="button" class="ghost" id="minus" aria-label="Færre">−</button><b id="eq"></b><button type="button" class="ghost" id="plus" aria-label="Flere">+</button></div></div>
+  <label for="ep">Din pris per stk</label><input id="ep" inputmode="decimal"><small id="einfo"></small>
+  <label for="en">Navn</label><input id="en" autocomplete="off">
+  <label for="eg">Kategori</label><select id="eg"></select>
+  <p class="lab" id="el">Ikon</p><div class="pick" id="ek" role="radiogroup" aria-labelledby="el"></div>
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="edel"></button><button type="button" class="ghost" id="ex">Avbryt</button></div>
+</form></dialog>
 
-// ---------- Testrapport ----------
-const rapport = {Kamera: 'ikke testet', Skanning: 'ikke testet', Kassalapp: 'ikke testet'};
-const oppslag = [];
-function noter(hva, svar) { rapport[hva] = svar; $('rapport').replaceChildren(...Object.entries(rapport).map(([a, b]) => rad(a, b))); }
-
-$('kopier').onclick = async () => {
-  const tekst = [...Object.entries(rapport).map(([a, b]) => a + ': ' + b), '', ...oppslag, '', navigator.userAgent].join('\n');
-  try { await navigator.clipboard.writeText(tekst); $('kopier').textContent = 'Kopiert'; }
-  catch { $('kopier').textContent = 'Fikk ikke kopiert, ta et skjermbilde'; }
-  setTimeout(() => $('kopier').textContent = 'Kopier rapporten', 2500);
-};
-
-// ---------- API-nøkkel ----------
-let nokkel = '';
-try { nokkel = localStorage.getItem(LAGER) || ''; } catch {}
-function visNokkel(tekst) {
-  $('nstatus').textContent = tekst || (nokkel ? 'Nøkkelen er lagret på denne telefonen.' : 'Nøkkelen lagres bare på denne telefonen, ikke på GitHub.');
-  $('slett').hidden = !nokkel;
-}
-$('nform').onsubmit = e => {
-  e.preventDefault();
-  const v = $('nokkel').value.trim().replace(/^Bearer\s+/i, '');
-  if (!v) return;
-  nokkel = v; $('nokkel').value = '';
-  try { localStorage.setItem(LAGER, v); visNokkel(); }
-  catch { visNokkel('Fikk ikke lagret nøkkelen. Den virker til du lukker siden.'); }
-};
-$('slett').onclick = () => { nokkel = ''; try { localStorage.removeItem(LAGER); } catch {} visNokkel(); };
-
-// ---------- Kamera ----------
-let leser = null, startet = 0;
-async function stopp() {
-  const l = leser; leser = null; $('start').textContent = 'Start kamera';
-  if (l) { try { await l.stop(); l.clear(); } catch {} }
-}
-$('start').onclick = async () => {
-  if (leser) return stopp();
-  if (!window.Html5Qrcode) { noter('Kamera', 'strekkodeleseren ble ikke lastet'); $('melding').textContent = 'Strekkodeleseren ble ikke lastet. Sjekk nettet og last siden på nytt.'; return; }
-  if (!navigator.mediaDevices) { noter('Kamera', 'ikke tilgjengelig, siden må åpnes med https'); $('melding').textContent = 'Kameraet krever at siden åpnes med https, altså fra GitHub Pages.'; return; }
-  const F = Html5QrcodeSupportedFormats;
-  $('start').disabled = true;
-  try {
-    leser = new Html5Qrcode('cam', {formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A], verbose: false});
-    await leser.start({facingMode: 'environment'}, {
-      fps: 10,
-      qrbox: (b, h) => ({width: Math.max(50, Math.floor(b * .88)), height: Math.max(50, Math.floor(h * .45))}),
-      videoConstraints: {facingMode: 'environment', width: {ideal: 1920}, height: {ideal: 1080}}
-    }, kode => {
-      if (!leser) return;                       // samme kode kan komme flere ganger
-      noter('Skanning', 'virker, ' + ((Date.now() - startet) / 1000).toFixed(1) + ' sekunder');
-      stopp(); slaaOpp(kode);
-    }, () => {});
-    startet = Date.now(); $('start').textContent = 'Stopp kamera';
-    noter('Kamera', 'virker'); $('melding').textContent = 'Hold strekkoden inni ruta.';
-  } catch (f) {
-    leser = null;
-    const nei = /NotAllowed|Permission/i.test(String(f));
-    noter('Kamera', nei ? 'fikk ikke tillatelse' : 'feil: ' + String(f).slice(0, 120));
-    $('melding').textContent = nei ? 'Safari fikk ikke lov til å bruke kameraet. Tillat det i nettstedsinnstillingene og prøv igjen.' : 'Kameraet startet ikke. Se testrapporten.';
-  }
-  $('start').disabled = false;
-};
-
-// ---------- Oppslag ----------
-const gyldig = k => /^(\d{8}|\d{13})$/.test(k) && [...k].reverse().reduce((s, d, i) => s + d * (i % 2 ? 3 : 1), 0) % 10 === 0;
-$('eform').onsubmit = e => { e.preventDefault(); stopp(); slaaOpp($('ean').value); };
-
-// Open Food Facts brukes som reserve, og for å se om det er nettet eller Kassalapp som svikter.
-async function reserve(kode) {
-  try {
-    const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + kode + '?fields=product_name,brands,quantity');
-    const j = await r.json().catch(() => ({}));
-    return {svar: true, navn: j.product?.product_name || ''};
-  } catch { return {svar: false}; }
-}
-
-let nr = 0;
-async function slaaOpp(raatt) {
-  const min = ++nr;
-  let kode = String(raatt).replace(/\D/g, ''); if (kode.length === 12) kode = '0' + kode;
-  $('vare').hidden = $('raadel').hidden = true; $('priser').replaceChildren();
-  const si = t => { $('melding').textContent = t; };
-  if (!gyldig(kode)) return si('Strekkoden ' + (kode || '(tom)') + ' stemmer ikke. Sjekk tallene.');
-  $('ean').value = kode;
-  if (!nokkel) return si('Leste ' + kode + '. Legg inn API-nøkkelen øverst og trykk Slå opp.');
-  si('Slår opp ' + kode + ' …');
-
-  let r;
-  try { r = await fetch(API + kode, {headers: {Authorization: 'Bearer ' + nokkel, Accept: 'application/json'}}); }
-  catch {
-    const o = await reserve(kode); if (min !== nr) return;
-    noter('Kassalapp', o.svar ? 'svarer ikke direkte til nettleseren' : 'fikk ikke kontakt, trolig uten nett');
-    return si(o.svar ? 'Nettet virker, men Kassalapp svarte ikke direkte til nettleseren. Da trenger vi trolig et mellomledd.' : 'Fikk ikke kontakt med noen av tjenestene. Sjekk nettet og prøv igjen.');
-  }
-  const j = await r.json().catch(() => null); if (min !== nr) return;
-  if (r.status === 401 || r.status === 403) { noter('Kassalapp', 'svarer, men godtar ikke nøkkelen (' + r.status + ')'); return si('Kassalapp svarte, men godtok ikke nøkkelen.'); }
-  if (r.status === 429) { noter('Kassalapp', 'for mange oppslag (429)'); return si('For mange oppslag på kort tid. Vent et minutt.'); }
-  if (!r.ok && r.status !== 404) { noter('Kassalapp', 'feil ' + r.status); return si('Kassalapp svarte med feil ' + r.status + '.'); }
-
-  noter('Kassalapp', 'virker');
-  $('raa').textContent = JSON.stringify(j, null, 2); $('raadel').hidden = false;
-  const varer = r.ok ? liste(j?.data?.products) : [];
-  if (!varer.length) {
-    const o = await reserve(kode); if (min !== nr) return;
-    oppslag.push(kode + ': ikke i Kassalapp' + (o.navn ? ', men i Open Food Facts: ' + o.navn : ''));
-    return si(kode[0] === '2' ? 'Koden starter på 2 og er trolig butikkens egen, for eksempel løsvekt. Den må skrives inn selv.' : o.navn ? 'Ikke i Kassalapp, men Open Food Facts kjenner den som: ' + o.navn : 'Fant ikke varen. I appen skriver du den inn selv én gang.');
-  }
-
-  const v = varer.find(x => x.image) || varer[0];
-  si('Fant varen:');
-  const boks = el('div'); boks.append(el('b', v.name), el('br'), el('small', [v.brand, v.weight ? v.weight + ' ' + (v.weight_unit || '') : '', liste(v.category).at(-1)?.name].filter(Boolean).join(' · ')));
-  $('vare').replaceChildren();
-  if (/^https:/.test(v.image || '')) { const b = el('img'); b.alt = ''; b.src = v.image; b.onerror = () => b.remove(); $('vare').append(b); }
-  $('vare').append(boks); $('vare').hidden = false;
-
-  const rader = varer.map(x => {
-    const p = liste(x.current_price)[0], tall = typeof p === 'object' && p ? p.price : p, t = Date.parse((typeof p === 'object' && p?.date) || '');
-    const dager = t ? Math.max(0, Math.floor((Date.now() - t) / 864e5)) : null;
-    return {butikk: liste(x.store)[0]?.name || 'Ukjent butikk', pris: tall == null ? 'uten pris' : kr(tall), alder: dager == null ? 'ukjent dato' : dager === 0 ? 'i dag' : dager === 1 ? '1 dag gammel' : dager + ' dager gammel', dager: dager ?? 1e9};
-  }).sort((a, b) => a.dager - b.dager);
-  $('priser').replaceChildren(...rader.map(x => { const li = rad(x.butikk, x.pris); li.firstChild.append(el('br'), el('small', x.alder)); return li; }));
-  oppslag.push(kode + ' ' + v.name + ': ' + rader.map(x => x.butikk + ' ' + x.pris + ' (' + x.alder + ')').join(', '));
-}
-
-visNokkel(); noter('Kamera', 'ikke testet');
-}
-</script>
+<!-- Strekkodeleser, lastes fra nett første gang og lagres av sw.js -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
+<script src="app.js"></script>
 </body>
 </html>
