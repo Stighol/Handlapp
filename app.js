@@ -345,7 +345,7 @@ $('nform').onsubmit = e => {
 $('nslett').onclick = () => { nokkel = ''; try { localStorage.removeItem(NLAGER); } catch {} draw(); toast('Nøkkelen er slettet'); };
 $('showp').onchange = e => { S.show = e.target.checked; draw(); };
 $('eksport').onclick = async () => {
-  const t = new Date(), navn = `handleapp-${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.json`;
+  const t = new Date(), navn = `handlapp-${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.json`;
   const f = new File([JSON.stringify(S, null, 1)], navn, {type: 'application/json'});
   if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (x) { if (x.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = navn; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
@@ -353,12 +353,15 @@ $('eksport').onclick = async () => {
 $('importb').onclick = () => $('importf').click();
 $('importf').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; let n = null; try { n = rens(JSON.parse(await f.text())); } catch {}
-  if (!n) return toast('Fila er ikke en kopi fra HandleApp');
+  if (!n) return toast('Fila er ikke en kopi fra Handlapp');
   const o = kopi(); S = n; draw(); toast(`Hentet inn ${n.reg.length} varer og ${n.kv.length} kvitteringer`, o);
 };
 
 // Tastaturet på iPhone kan skyve hele rammen opp, så sett den på plass igjen
 document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('input,select')) window.scrollTo(0, 0); }, 60));
+
+// Låser til høykant der telefonen tillater det
+try { screen.orientation?.lock?.('portrait')?.catch(() => {}); } catch {}
 
 draw();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
