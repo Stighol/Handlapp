@@ -126,7 +126,7 @@ $('q').oninput = sug; $('addf').onsubmit = e => { e.preventDefault(); typed(); }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
-  if (D.v) { view = D.v; draw(); scrollTo(0, 0); }
+  if (D.v) { view = D.v; draw(); document.querySelector('main').scrollTop = 0; }
   if (D.chk) { const x = S.list.find(l => l.id === D.chk), o = kopi(); x.d = !x.d; draw(); toast(item(x.id).n + (x.d ? ' er i korga' : ' er tilbake på lista'), o); }
   if (D.add) { $('q').value = ''; sug(); add(D.add); }
   if ('new' in D) typed();
@@ -308,7 +308,7 @@ $('kf').onsubmit = e => {
     S.list = S.list.filter(l => !l.d);
   }
   S.kv = S.kv.filter(k => k.id !== K.id).concat(K); mnd = K.t.slice(0, 7); dag = null;
-  $('kv').close(); view = 'fb'; draw(); scrollTo(0, 0); toast('Lagret, ' + kr(ksum(K)) + ' kr', o);
+  $('kv').close(); view = 'fb'; draw(); document.querySelector('main').scrollTop = 0; toast('Lagret, ' + kr(ksum(K)) + ' kr', o);
 };
 
 // ---------- Forbruk ----------
@@ -356,6 +356,9 @@ $('importf').onchange = async e => {
   if (!n) return toast('Fila er ikke en kopi fra HandleApp');
   const o = kopi(); S = n; draw(); toast(`Hentet inn ${n.reg.length} varer og ${n.kv.length} kvitteringer`, o);
 };
+
+// Tastaturet på iPhone kan skyve hele rammen opp, så sett den på plass igjen
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('input,select')) window.scrollTo(0, 0); }, 60));
 
 draw();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
