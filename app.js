@@ -10,7 +10,7 @@ const liste = x => x == null ? [] : Array.isArray(x) ? x : [x];
 const DAG = 864e5;
 
 // ---------- Kategorier (rekkefølgen styrer lista) og ikoner ----------
-const CC = {'Frukt og grønt': '#d9a514', 'Brød': '#b97a45', 'Meieri og ost': '#5fa8dc', 'Kjøtt og fisk': '#e0705f', 'Tørrvarer': '#c79a2e', 'Frys': '#58b7cf', 'Drikke': '#e08a2e', 'Snacks': '#9a62b8', 'Husholdning': '#69b34c', 'Hygiene': '#3fb0a5', 'Fastfood': '#d8402f', 'Tobakk og snus': '#6d7480', 'Annet': '#b08a9c'};
+const CC = {'Frukt og grønt': '#d9a514', 'Brød': '#b97a45', 'Meieri og ost': '#5fa8dc', 'Kjøtt og fisk': '#e0705f', 'Tørrvarer': '#c79a2e', 'Frys': '#58b7cf', 'Drikke': '#e08a2e', 'Snacks': '#9a62b8', 'Husholdning': '#69b34c', 'Hygiene': '#3fb0a5', 'Fastfood': '#d8402f', 'Tobakk og snus': '#6d7480', 'Dagligvarer': '#5fa8dc', 'Transport': '#c9722b', 'Klær': '#8a6fd1', 'Moro': '#d1569a', 'Hjem': '#4f9a63', 'Annet': '#b08a9c'};
 const KN = {carton: 'Kartong', bag: 'Pose', box: 'Eske', can: 'Boks', jar: 'Glass', bottle: 'Flaske', tube: 'Tube', fruit: 'Frukt', fish: 'Fisk', roll: 'Rull', burger: 'Burger', snus: 'Snusboks', q: 'Annet'};
 const shape={carton:'<path d="M8 14 14 5h14l5 9v31H8z" fill="C"/><path d="M27 14h6v31h-6z" fill="#0002"/><path d="M14 2h14v4H14z" fill="C"/><path d="M12 22h12v11H12z" fill="#fff"/>',
 bag:'<path d="M9 8h22l3 37H6z" fill="C"/><path d="M8 3h24v6H8z" fill="C"/><path d="M8 8h24v2H8z" fill="#0003"/><path d="M13 20h14v13H13z" fill="#fff"/>',
@@ -46,7 +46,7 @@ const ORD = [
   ['Tørrvarer', /tørr|pasta|krydder|saus|hermeti|mel(?!\p{L})|ris(?!\p{L})|gryn|middag|baking/u]
 ];
 const gjett = (...tekster) => { for (const t of tekster) { const h = ORD.find(([, re]) => re.test(String(t).toLowerCase())); if (h) return h[0]; } return 'Annet'; };
-const IK = {'Frukt og grønt': 'fruit', 'Brød': 'bag', 'Meieri og ost': 'carton', 'Kjøtt og fisk': 'fish', 'Tørrvarer': 'box', 'Frys': 'box', 'Drikke': 'bottle', 'Snacks': 'bag', 'Husholdning': 'bottle', 'Hygiene': 'tube', 'Fastfood': 'burger', 'Tobakk og snus': 'snus', 'Annet': 'q'};
+const IK = {'Frukt og grønt': 'fruit', 'Brød': 'bag', 'Meieri og ost': 'carton', 'Kjøtt og fisk': 'fish', 'Tørrvarer': 'box', 'Frys': 'box', 'Drikke': 'bottle', 'Snacks': 'bag', 'Husholdning': 'bottle', 'Hygiene': 'tube', 'Fastfood': 'burger', 'Tobakk og snus': 'snus', 'Dagligvarer': 'bag', 'Transport': 'q', 'Klær': 'bag', 'Moro': 'q', 'Hjem': 'box', 'Annet': 'q'};
 
 // ---------- Lagring, alt ligger på telefonen ----------
 // vare:  {id, n: navn, g: kategori, k: ikon, img, own: din pris uten pant, pant: null = appen gjetter, est: anslag, d: dato for anslaget, at: sist hentet}
@@ -60,10 +60,20 @@ function rens(d) {      // gjør lagrede og importerte data trygge å bruke
   const reg = [...new Map(d.reg.filter(r => r && r.id && r.n).map(r => [String(r.id), {id: String(r.id), n: String(r.n), g: CC[r.g] ? r.g : 'Annet', k: r.k === 'img' || KN[r.k] ? r.k : 'q', img: /^https:/.test(r.img) ? r.img : null, own: tall(r.own), pant: tall(r.pant), est: tall(r.est), d: tall(r.d), at: tall(r.at)}])).values()];
   const ids = new Set(reg.map(r => r.id));
   const list = [...new Map(d.list.filter(e => e && ids.has(String(e.id))).map(e => [String(e.id), {id: String(e.id), q: Math.max(1, Math.round(e.q) || 1), d: !!e.d}])).values()];
-  const kv = [...new Map(liste(d.kv).filter(k => k && k.id && /^\d{4}-\d\d-\d\d$/.test(k.t)).map(k => [String(k.id), {id: String(k.id), t: k.t, b: String(k.b || ''), sum: tall(k.sum), lapp: tall(k.lapp) || 0, v: liste(k.v).filter(x => x && x.n).map(x => ({id: x.id ? String(x.id) : null, n: String(x.n), g: CC[x.g] ? x.g : 'Annet', q: Math.max(1, Math.round(x.q) || 1), p: tall(x.p), pant: tall(x.pant) || 0}))}])).values()];
-  return {v: 1, show: d.show !== false, lapp: tall(d.lapp) || 0, reg, list, kv};
+  const kv = [...new Map(liste(d.kv).filter(k => k && k.id && /^\d{4}-\d\d-\d\d$/.test(k.t)).map(k => [String(k.id), {id: String(k.id), t: k.t, b: String(k.b || ''), sum: tall(k.sum), lapp: tall(k.lapp) || 0, m: k.m === 'kreditt' ? 'kreditt' : 'konto', v: liste(k.v).filter(x => x && x.n).map(x => ({id: x.id ? String(x.id) : null, n: String(x.n), g: CC[x.g] ? x.g : 'Annet', q: Math.max(1, Math.round(x.q) || 1), p: tall(x.p), pant: tall(x.pant) || 0}))}])).values()];
+  return {v: 1, show: d.show !== false, lapp: tall(d.lapp) || 0, reg, list, kv, kopiT: tall(d.kopiT), oko: rensOko(d.oko)};
 }
-let S; try { S = rens(JSON.parse(les(LAGER))); } catch {} S ||= {v: 1, show: true, lapp: 0, reg: [], list: [], kv: []};
+// oko:   {dag: lønningsdag, lonn, mat: per uke, snus: per periode, buf, mal, faste, per}
+// faste: {id, n, b: beløp, f: 1/3/12 måneder mellom hver, d: dag, m: måned når f > 1, t: type, k: vurderes kuttet, bet: betalte forfall}
+// per:   ett regnestykke per lønningsperiode, med startdatoen som nøkkel. Forklart ved regn().
+function rensOko(o) {
+  if (!o || !(o.dag >= 1 && o.dag <= 31)) return null;
+  const n = x => typeof x === 'number' && isFinite(x) ? x : 0, DT = /^\d{4}-\d\d-\d\d$/, per = {};
+  for (const [k, p] of Object.entries(o.per || {})) if (DT.test(k) && p) per[k] = {ts: tall(p.ts), inn: n(p.inn), gk: n(p.gk), gkb: !!p.gkb, kr0: n(p.kr0), flytt: n(p.flytt), px: liste(p.px).map(String), ny: !!p.ny, pk: DT.test(p.pk) ? p.pk : null, sist0: n(p.sist0)};
+  return {dag: Math.round(o.dag), lonn: tall(o.lonn) || 0, mat: tall(o.mat) || 0, snus: tall(o.snus) || 0, buf: tall(o.buf) || 0, mal: tall(o.mal) || 0, per,
+    faste: liste(o.faste).filter(f => f && f.id && f.n && tall(f.b)).map(f => ({id: String(f.id), n: String(f.n), b: f.b, f: [1, 3, 12].includes(f.f) ? f.f : 1, d: Math.max(1, Math.min(31, Math.round(f.d) || 1)), m: Math.max(1, Math.min(12, Math.round(f.m) || 1)), t: f.t === 'Regning' ? 'Regning' : 'Abonnement', k: !!f.k, bet: liste(f.bet).map(String)}))};
+}
+let S; try { S = rens(JSON.parse(les(LAGER))); } catch {} S ||= {v: 1, show: true, lapp: 0, reg: [], list: [], kv: [], kopiT: null, oko: null};
 let nokkel = les(NLAGER) || '', lagret = true;
 const save = () => { try { localStorage.setItem(LAGER, JSON.stringify(S)); lagret = true; } catch { if (lagret) toast('Telefonen fikk ikke lagret lista'); lagret = false; } };
 navigator.storage?.persist?.().catch(() => {});
@@ -84,7 +94,7 @@ const krk = n => Number.isInteger(n) ? String(n) : kr(n);
 const gammel = r => r.own == null && r.est != null && (!r.d || Date.now() - r.d > 60 * DAG);
 
 // ---------- Tegning ----------
-let view = 'list';
+let view = 'hjem';
 const tag = (r, q = 1) => !S.show ? '' : pris(r) == null ? '<span class="tag none">uten pris</span>' : `<span class="tag">${kr(pris(r) * q)}</span>`;
 const sub = (r, q) => [q > 1 ? q + ' stk' : '', !S.show || pris(r) == null ? '' : r.own != null ? 'din pris' : gammel(r) ? (r.d ? 'gammelt anslag fra ' + new Date(r.d).getFullYear() : 'gammelt anslag') : 'anslag', S.show && pant(r) ? `+ ${krk(pant(r) * (q || 1))} kr pant` : ''].filter(Boolean).join(' · ');
 const li = e => { const r = item(e.id), i = esc(r.id); return `<li class="${e.d ? 'done' : ''}"><button class="chk" data-chk="${i}" aria-pressed="${!!e.d}" aria-label="Handlet: ${esc(r.n)}"><i>${e.d ? '<svg viewBox="0 0 16 16"><path d="m2 8 4 4 8-8"/></svg>' : ''}</i></button>${pic(r)}<button class="info" data-ed="${i}"><b>${esc(r.n)}</b><small>${sub(r, e.q)}</small></button><button class="prisb" data-ed="${i}" data-pris aria-label="Endre pris på ${esc(r.n)}">${tag(r, e.q)}</button></li>`; };
@@ -105,10 +115,10 @@ function draw() {
   $('showp').checked = S.show;
   $('nstatus').textContent = nokkel ? 'Nøkkelen er lagret på denne telefonen.' : 'Lim inn nøkkelen for å finne varer når du skanner. Den lagres bare på denne telefonen.';
   $('nslett').hidden = !nokkel;
-  forbruk();
-  for (const v of ['list', 'reg', 'fb', 'set']) $('v-' + v).hidden = v !== view;
-  $('top').hidden = view !== 'list'; $('top2').hidden = view !== 'fb'; $('title').textContent = {list: 'Handlelista', reg: 'Varene mine', fb: 'Forbruk', set: 'Oppsett'}[view];
-  for (const b of $('nav').children) b.dataset.v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  forbruk(); hjem(); faste(); if (view === 'set' && !$('of').contains(document.activeElement)) fyllOppsett();
+  for (const v of ['hjem', 'list', 'reg', 'fb', 'fa', 'set']) $('v-' + v).hidden = v !== view;
+  $('top').hidden = view !== 'list'; $('top2').hidden = view !== 'fb'; $('top3').hidden = view !== 'hjem'; $('top4').hidden = view !== 'fa'; $('title').textContent = {hjem: S.oko ? 'Igjen til lønning' : 'Handlapp', fa: 'Abonnementer', list: 'Handlelista', reg: 'Varene mine', fb: 'Forbruk', set: 'Oppsett'}[view];
+  for (const b of $('nav').children) b.dataset.v === (view === 'reg' ? 'list' : view) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 }
 
 // ---------- Melding med angre ----------
@@ -154,7 +164,7 @@ $('addf').onsubmit = e => { e.preventDefault(); const q = $('q').value, f = finn
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
-  if (D.v) { view = D.v; draw(); document.querySelector('main').scrollTop = 0; }
+  if (D.v) { view = D.v; off = 0; dag = null; draw(); document.querySelector('main').scrollTop = 0; }
   if (D.chk) { const x = S.list.find(l => l.id === D.chk), o = kopi(); x.d = !x.d; draw(); toast(item(x.id).n + (x.d ? ' er i korga' : ' er tilbake på lista'), o); }
   if (D.add) { $('q').value = ''; sug(); add(D.add); }
   if ('new' in D) typed();
@@ -162,6 +172,8 @@ document.addEventListener('click', e => {
   if (D.pant) $('epa').value = D.pant;
   if (D.dag) { dag = dag === D.dag ? null : D.dag; forbruk(); }
   if (D.kv) { const k = S.kv.find(x => x.id === D.kv); if (k) aapneKv(k); }
+  if ('lukk' in D) b.closest('dialog').close();
+  okoKlikk(D);
   if (D.butikk) { $('kb').value = D.butikk; butikker(); }
 });
 $('clear').onclick = () => { const o = kopi(); S.list = S.list.filter(e => !e.d); draw(); toast('Handlede varer er tømt', o); };
@@ -328,11 +340,10 @@ function butikker() {
 function aapneKv(k, tittel, lista = false) {
   K = JSON.parse(JSON.stringify(k)); fraLista = lista;
   $('kh').textContent = tittel || 'Kvittering'; $('kd').value = K.t; $('kb').value = K.b; $('kt').value = K.sum == null ? '' : kr(K.sum); $('klapp').value = K.lapp ? kr(K.lapp) : ''; $('kslett').hidden = !S.kv.some(x => x.id === K.id);
-  butikker(); linjer(); $('kv').showModal(); $('kv').scrollTo(0, 0);
+  betaling = K.m || 'konto'; visBetaling(); butikker(); linjer(); $('kv').showModal(); $('kv').scrollTo(0, 0);
 }
 const nyKv = v => ({id: 'k' + Date.now(), t: iso(new Date()), b: '', sum: null, lapp: 0, v});
 $('ferdig').onclick = () => aapneKv({...nyKv(S.list.filter(e => e.d).map(e => { const r = item(e.id); return {id: r.id, n: r.n, g: r.g, q: e.q, p: pris(r), pant: pant(r)}; })), lapp: S.lapp}, 'Ferdig å handle', true);
-$('nytt').onclick = () => { const k = nyKv([{id: null, n: '', g: 'Fastfood', q: 1, p: null}]); if (dag) k.t = dag; aapneKv(k, 'Legg inn et kjøp'); };
 $('kl').oninput = e => { lesLinjer(); if (e.target.classList.contains('kn')) { const i = e.target.id.slice(2), g = gjett(e.target.value); if (!K.v[i].id && g !== 'Annet') { K.v[i].g = g; $('kg' + i).value = g; } }
   // foreslår pant når navn eller kategori endres, til du har skrevet den inn selv
   const i = Number(e.target.id.slice(2)), x = K.v[i];
@@ -345,42 +356,209 @@ $('klapp').oninput = summer; $('kb').oninput = butikker; $('kx').onclick = () =>
 $('kslett').onclick = () => { const o = kopi(); S.kv = S.kv.filter(k => k.id !== K.id); $('kv').close(); draw(); toast('Kvitteringen er slettet', o); };
 $('kf').onsubmit = e => {
   e.preventDefault(); lesLinjer(); const o = kopi();
-  K.sum = num($('kt').value); K.lapp = num($('klapp').value) || 0; K.b = $('kb').value.trim(); K.t = $('kd').value || iso(new Date());
+  K.sum = num($('kt').value); K.lapp = num($('klapp').value) || 0; K.b = $('kb').value.trim(); K.t = $('kd').value || iso(new Date()); K.m = betaling;
   K.v = K.v.filter(x => x.n || x.p != null).map(({rort, ...x}) => ({...x, n: x.n || x.g}));
   if (!K.v.length && K.sum == null && !K.lapp) return summer();
   if (fraLista) {
     for (const x of K.v) { const r = item(x.id); if (!r) continue; r.g = x.g; if (x.p != null && x.p !== pris(r)) r.own = x.p; if (x.pant !== pant(r)) r.pant = x.pant; }     // rettet pris huskes til neste gang
     S.list = S.list.filter(l => !l.d); S.lapp = 0;
   }
-  S.kv = S.kv.filter(k => k.id !== K.id).concat(K); mnd = K.t.slice(0, 7); dag = null;
+  S.kv = S.kv.filter(k => k.id !== K.id).concat(K); off = offFor(K.t); dag = null;
   $('kv').close(); view = 'fb'; draw(); document.querySelector('main').scrollTop = 0; toast('Lagret, ' + kr(ksum(K)) + ' kr', o);
 };
 
 // ---------- Forbruk ----------
-let mnd = iso(new Date()).slice(0, 7), dag = null;
-const flytt = (m, n) => { const [a, b] = m.split('-').map(Number); return iso(new Date(a, b - 1 + n, 1)).slice(0, 7); };
-const mnavn = m => { const [a, b] = m.split('-').map(Number); return new Date(a, b - 1, 1).toLocaleDateString('nb-NO', {month: 'long', year: 'numeric'}); };
+// Perioden går fra lønning til lønning. Uten økonomioppsett følger den kalendermåneden.
+let off = 0, dag = null;
+const natt = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()), fraIso = t => { const [a, b, c] = t.split('-').map(Number); return new Date(a, b - 1, c); };
+const plussD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), mellom = (a, b) => Math.round((b - a) / DAG);
+const paa = (y, m, d) => new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate()));      // den 31. blir siste dag i korte måneder
+const ldag = () => S.oko?.dag || 1, flyttP = (a, n) => paa(a.getFullYear(), a.getMonth() + n, ldag());
+const startP = d => { const a = paa(d.getFullYear(), d.getMonth(), ldag()); return a > d ? paa(d.getFullYear(), d.getMonth() - 1, ldag()) : a; };
+const offFor = t => { const a = startP(natt(new Date())), b = startP(fraIso(t)); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); };
+const kortD = d => d.toLocaleDateString('nb-NO', {day: 'numeric', month: 'short'}), langD = d => d.toLocaleDateString('nb-NO', {day: 'numeric', month: 'long'});
 const dnavn = t => { const [a, b, c] = t.split('-').map(Number); return new Date(a, b - 1, c).toLocaleDateString('nb-NO', {weekday: 'long', day: 'numeric', month: 'long'}); };
-$('mf').onclick = () => { mnd = flytt(mnd, -1); dag = null; forbruk(); }; $('mn').onclick = () => { mnd = flytt(mnd, 1); dag = null; forbruk(); };
+$('mf').onclick = () => { off--; dag = null; forbruk(); }; $('mn').onclick = () => { off++; dag = null; forbruk(); };
 function forbruk() {
-  const i = m => S.kv.filter(k => k.t.startsWith(m)), alle = i(mnd), sum = a => a.reduce((s, k) => s + ksum(k), 0), fm = flytt(mnd, -1), f = i(fm);
-  $('mnavn').textContent = mnavn(mnd); $('msum').textContent = hele(sum(alle)) + ' kr';
-  $('minfo').textContent = `${alle.length} kjøp` + (f.length ? `. Hele ${mnavn(fm).split(' ')[0]}: ${hele(sum(f))} kr` : '');
+  const a = flyttP(startP(natt(new Date())), off), b = flyttP(a, 1), c = flyttP(a, -1), i = (x, y) => S.kv.filter(k => k.t >= iso(x) && k.t < iso(y)), alle = i(a, b), f = i(c, a), sum = a => a.reduce((s, k) => s + ksum(k), 0);
+  $('mnavn').textContent = ldag() === 1 ? a.toLocaleDateString('nb-NO', {month: 'long', year: 'numeric'}) : `${kortD(a)} – ${kortD(plussD(b, -1))}`; $('msum').textContent = hele(sum(alle)) + ' kr';
+  $('minfo').textContent = `${alle.length} kjøp` + (f.length ? `. Forrige periode: ${hele(sum(f))} kr` : '');
   // kalender
-  const [a, b] = mnd.split('-').map(Number), tom = (new Date(a, b - 1, 1).getDay() + 6) % 7, ant = new Date(a, b, 0).getDate(), pd = {}; for (const k of alle) pd[k.t] = (pd[k.t] || 0) + ksum(k);
+  const pd = {}; for (const k of alle) pd[k.t] = (pd[k.t] || 0) + ksum(k);
   const mx = Math.max(1, ...Object.values(pd)), idag = iso(new Date());
-  $('kal').innerHTML = ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'].map(d => `<small>${d}</small>`).join('') + '<span></span>'.repeat(tom) + Array.from({length: ant}, (_, n) => {
-    const t = `${mnd}-${to(n + 1)}`, v = pd[t];
-    return `<button data-dag="${t}" aria-pressed="${t === dag}" aria-label="${dnavn(t)}${v == null ? ', ingen kjøp' : ', ' + hele(v) + ' kroner'}" class="${t === idag ? 'idag' : ''}"${v == null ? '' : ` style="background:color-mix(in srgb,var(--tag) ${Math.round(25 + 75 * Math.max(0, v) / mx)}%,var(--bg));${v / mx > .35 ? 'color:var(--tagink)' : ''}"`}><span>${n + 1}</span><b>${v == null ? '' : hele(v)}</b></button>`;
+  $('kal').innerHTML = ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'].map(d => `<small>${d}</small>`).join('') + '<span></span>'.repeat((a.getDay() + 6) % 7) + Array.from({length: mellom(a, b)}, (_, n) => {
+    const d = plussD(a, n), t = iso(d), v = pd[t];
+    return `<button data-dag="${t}" aria-pressed="${t === dag}" aria-label="${dnavn(t)}${v == null ? ', ingen kjøp' : ', ' + hele(v) + ' kroner'}" class="${t === idag ? 'idag' : ''}"${v == null ? '' : ` style="background:color-mix(in srgb,var(--tag) ${Math.round(25 + 75 * Math.max(0, v) / mx)}%,var(--bg));${v / mx > .35 ? 'color:var(--tagink)' : ''}"`}><span>${ldag() > 1 && (!n || d.getDate() === 1) ? kortD(d) : d.getDate()}</span><b>${v == null ? '' : hele(v)}</b></button>`;
   }).join('');
   // hva pengene gikk til
   const vis = dag ? alle.filter(k => k.t === dag) : alle, kat = {}, legg = (g, n, q, s) => { const c = kat[g] ||= {s: 0, v: new Map()}, key = n.toLowerCase(), x = c.v.get(key) || {n, q: 0, s: 0}; x.q += q; x.s += s; c.s += s; c.v.set(key, x); };
   for (const k of vis) { for (const x of k.v) { legg(x.g, x.n, x.q, (x.p || 0) * x.q); if (x.p != null && x.pant) legg('Pant', x.n, x.q, x.pant * x.q); } if (k.lapp) legg('Pant tilbake', k.b || 'Pantelapp', 1, -k.lapp); if (k.sum != null) { const d = Math.round((k.sum - netto(k)) * 100) / 100; if (d) legg(d > 0 ? 'Ikke fordelt' : 'Rabatt', k.b || 'Uten butikk', 1, d); } }
   const rad = Object.entries(kat).sort((x, y) => y[1].s - x[1].s), topp = Math.max(1, ...rad.map(r => r[1].s)), pluss = rad.reduce((s, r) => s + Math.max(0, r[1].s), 0), hel = sum(vis), aapne = new Set([...$('kat').querySelectorAll('details[open]')].map(d => d.dataset.g));
   $('kth').textContent = dag ? dnavn(dag)[0].toUpperCase() + dnavn(dag).slice(1) + ', ' + hele(hel) + ' kr' : 'Dette gikk pengene til';
-  $('kat').innerHTML = rad.map(([g, c]) => `<details data-g="${g}"${aapne.has(g) ? ' open' : ''}><summary><span class="row"><b>${g}</b><span>${hele(c.s)} kr${c.s > 0 ? ` <small>${Math.round(c.s / pluss * 100)} %</small>` : ''}</span></span><i style="width:${Math.max(0, c.s / topp * 100)}%;background:${g === 'Pant' ? '#2fa36b' : CC[g] || CC.Annet}"></i></summary><ul>${[...c.v.values()].sort((x, y) => y.s - x.s).map(x => `<li><span class="info">${esc(x.n)}${x.q > 1 ? ` <small>${x.q} stk</small>` : ''}</span><span>${kr(x.s)}</span></li>`).join('')}</ul></details>`).join('') || `<p class="empty">Ingen kjøp ${dag ? 'denne dagen' : 'denne måneden'}.</p>`;
-  $('kvl').innerHTML = [...vis].sort((x, y) => y.t.localeCompare(x.t) || y.id.localeCompare(x.id)).map(k => `<li><button class="info" data-kv="${esc(k.id)}"><b>${esc(k.b || (k.v.length === 1 ? k.v[0].n : k.v.length || !k.lapp ? 'Uten butikk' : 'Pantelapp'))}</b><small>${dnavn(k.t)}${k.v.length ? ` · ${k.v.length} ${k.v.length === 1 ? 'vare' : 'varer'}` : ''}${k.lapp ? ` · ${krk(k.lapp)} kr pantet` : ''}${k.sum == null && k.v.some(x => x.p == null) ? ' · mangler pris' : ''}</small></button><span class="tag">${kr(ksum(k))}</span></li>`).join('') || '<li class="empty">Ingen kvitteringer.</li>';
+  $('kat').innerHTML = rad.map(([g, c]) => `<details data-g="${g}"${aapne.has(g) ? ' open' : ''}><summary><span class="row"><b>${g}</b><span>${hele(c.s)} kr${c.s > 0 ? ` <small>${Math.round(c.s / pluss * 100)} %</small>` : ''}</span></span><i style="width:${Math.max(0, c.s / topp * 100)}%;background:${g === 'Pant' ? '#2fa36b' : CC[g] || CC.Annet}"></i></summary><ul>${[...c.v.values()].sort((x, y) => y.s - x.s).map(x => `<li><span class="info">${esc(x.n)}${x.q > 1 ? ` <small>${x.q} stk</small>` : ''}</span><span>${kr(x.s)}</span></li>`).join('')}</ul></details>`).join('') || `<p class="empty">Ingen kjøp ${dag ? 'denne dagen' : 'i denne perioden'}.</p>`;
+  $('kvl').innerHTML = [...vis].sort((x, y) => y.t.localeCompare(x.t) || y.id.localeCompare(x.id)).map(k => `<li><button class="info" data-kv="${esc(k.id)}"><b>${esc(k.b || (k.v.length === 1 ? k.v[0].n : k.v.length || !k.lapp ? 'Uten butikk' : 'Pantelapp'))}</b><small>${dnavn(k.t)}${k.v.length ? ` · ${k.v.length} ${k.v.length === 1 ? 'vare' : 'varer'}` : ''}${k.lapp ? ` · ${krk(k.lapp)} kr pantet` : ''}${k.m === 'kreditt' ? ' · på kreditt' : ''}${k.sum == null && k.v.some(x => x.p == null) ? ' · mangler pris' : ''}</small></button><span class="tag">${kr(ksum(k))}</span></li>`).join('') || '<li class="empty">Ingen kvitteringer.</li>';
 }
+
+// ---------- Økonomi ----------
+const SNUS = 'Tobakk og snus', FRITT = ['Fastfood', 'Transport', 'Klær', 'Moro', 'Hjem'], kk = n => hele(n) + ' kr', md = f => f.b / f.f, summ = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const pott = x => x.g === SNUS ? 'snus' : FRITT.includes(x.g) || x.g === 'Annet' && !x.id ? 'fritt' : 'mat';
+// Fordeler en kvittering på pottene. Pantelapp, rabatt og annet avvik går på den største.
+function deling(k) {
+  const d = {mat: 0, snus: 0, fritt: 0}; for (const x of k.v) d[pott(x)] += linjesum(x);
+  const st = d.mat || d.snus || d.fritt ? Object.keys(d).sort((a, b) => d[b] - d[a])[0] : k.v.length ? pott(k.v[0]) : 'fritt';
+  d[st] += ksum(k) - d.mat - d.snus - d.fritt; return d;
+}
+const laget = k => Number(k.id.slice(1)) || 0;
+// Alle forfall for en fast utgift fra og med a, til b
+function forfall(f, a, b) {
+  const ut = [];
+  for (let m = new Date(a.getFullYear(), a.getMonth(), 1); m < b; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+    const d = paa(m.getFullYear(), m.getMonth(), f.d); if (d >= a && d < b && (m.getMonth() + 1 - f.m) % f.f === 0) ut.push({f, d, t: iso(d), bet: f.bet.includes(iso(d))});
+  }
+  return ut;
+}
+/* Regnestykket for én periode. To måter å starte på:
+   - ts satt: inn er det som sto på kontoen da du oppdaterte saldoen. Bare det som skjer etterpå trekkes fra.
+   - ts tom:  perioden startet av seg selv. inn er lønn pluss det som var igjen fra forrige.
+   gk er kreditt fra forrige periode, kr0 er kreditt som var brukt da saldoen ble satt. */
+function beregn(key) {
+  const O = S.oko, P = O.per[key], a = fraIso(key), b = flyttP(a, 1), i = natt(new Date()), st = P.ts ? natt(new Date(P.ts)) : a;
+  const iP = (x, y) => S.kv.filter(k => k.t >= iso(x) && k.t < iso(y)), alle = iP(a, b), nye = alle.filter(k => k.t >= iso(st) && (!P.ts || laget(k) >= P.ts)), ko = nye.filter(k => k.m !== 'kreditt');
+  // kjøp du førte i forrige periode etter at den var slutt
+  const sen = P.pk && !P.ts ? iP(fraIso(P.pk), a).filter(k => laget(k) >= P.sist0) : [], gk = P.gk + summ(sen.filter(k => k.m === 'kreditt'), ksum);
+  const regninger = O.faste.flatMap(f => forfall(f, st, b)).filter(x => !P.px.includes(x.f.id + '|' + x.t)).sort((x, y) => x.d - y.d);
+  const igjen = P.inn - gk - P.flytt - summ(regninger, x => x.f.b) - summ(ko, ksum) - summ(sen.filter(k => k.m !== 'kreditt'), ksum);
+  const man = plussD(i, -((i.getDay() + 6) % 7)), dag0 = man < a ? a : man, son = plussD(man, 6), slutt = plussD(b, -1), sist = son > slutt ? slutt : son;
+  const uke = summ(alle.filter(k => k.t >= iso(dag0) && k.t <= iso(sist)), k => deling(k).mat), ukepott = O.mat * (mellom(dag0, sist) + 1) / 7;
+  const matIgjen = Math.max(0, ukepott - uke) + Math.max(0, mellom(sist, slutt)) * O.mat / 7, snusBrukt = summ(alle, k => deling(k).snus), sn = O.snus - snusBrukt;
+  const mat = Math.min(Math.max(0, igjen), matIgjen), snr = Math.max(0, Math.min(igjen - mat, sn)), fritt = igjen - mat - snr, dager = Math.max(1, mellom(i, b)), gaatt = mellom(st, i) + 1;
+  const ute = regninger.filter(x => !x.bet && x.d >= i);
+  return {key, P, a, b, i, alle, igjen, gk, regninger, ute, uke, ukepott, sist, sn, snusBrukt, mat, snr, fritt, dager, gaatt, tempo: summ(ko, k => deling(k).fritt) / gaatt, kred: P.kr0 + summ(nye.filter(k => k.m === 'kreditt'), ksum), saldo: igjen + summ(ute, x => x.f.b) + (P.gkb ? 0 : gk)};
+}
+// Finner gjeldende periode, og starter nye når lønningsdagen er passert
+function regn() {
+  const O = S.oko, naa = iso(startP(natt(new Date()))); let sist = Object.keys(O.per).filter(k => k <= naa).sort().at(-1);
+  if (!sist) O.per[sist = naa] = nyP({inn: O.lonn, ny: true});
+  while (sist < naa) {
+    const r = beregn(sist), n = iso(flyttP(fraIso(sist), 1)); if (n <= sist) break;
+    O.per[n] = nyP({inn: O.lonn + r.igjen, gk: r.kred, pk: sist, sist0: Date.now(), ny: true}); sist = n;
+  }
+  return beregn(sist);
+}
+const nyP = o => ({ts: null, inn: 0, gk: 0, gkb: false, kr0: 0, flytt: 0, px: [], ny: false, pk: null, sist0: 0, ...o});
+// Nullstiller regnestykket til det som faktisk står på kontoen
+function settSaldo(inn, kr0, r) {
+  const naa = iso(startP(natt(new Date()))), i = natt(new Date());
+  S.oko.per = {[naa]: nyP({ts: Date.now(), inn, kr0, gk: r && !r.P.gkb ? r.gk : 0, px: S.oko.faste.flatMap(f => forfall(f, i, plussD(i, 40))).filter(x => x.bet).map(x => x.f.id + '|' + x.t)})};
+}
+
+function hjem() {
+  const O = S.oko; $('fordelt').hidden = !O;
+  if (!O) {
+    $('igjen').textContent = 'Kom i gang'; $('til').textContent = 'Se hva du har igjen til neste lønning';
+    $('hj').innerHTML = `<div class="kort"><b>Fyll inn lønningsdag, lønn og saldo</b><p>Så regner appen ut hva du har igjen, og hva du kan bruke per dag. Legg etterpå inn regninger og abonnementer under Faste.</p><div class="btns"><button class="main" data-v="set">Sett opp økonomien</button></div></div><div class="to" style="margin-top:14px"><button class="ghost" data-kjop>Legg inn kjøp</button><button class="ghost" data-v="list">Handleliste</button></div>`; return;
+  }
+  const r = regn(), t = Math.max(1, r.igjen), uv = r.ukepott - r.uke, tom = r.tempo > 0 ? r.fritt / r.tempo : 1e9;
+  $('igjen').textContent = kk(r.igjen); $('til').textContent = `${r.dager} ${r.dager === 1 ? 'dag' : 'dager'} til ${langD(r.b)}. ${O.faste.length ? 'Alt fast er trukket fra.' : 'Faste utgifter er ikke lagt inn ennå.'}`;
+  $('sm').style.width = r.mat / t * 100 + '%'; $('ss').style.width = r.snr / t * 100 + '%'; $('sf').style.width = Math.max(0, r.fritt) / t * 100 + '%';
+  $('lbl').innerHTML = [O.mat && [r.mat, 'til mat'], O.snus && [r.snr, 'til snus'], [r.fritt, r.fritt > 0 ? `fritt, ${kk(r.fritt / r.dager)} per dag` : 'fritt']].filter(Boolean).map(([n, l]) => `<span><b>${kk(n)}</b><small>${l}</small></span>`).join('');
+  const kort = (o, kl = '') => `<div class="kort ${kl}">${o}</div>`, topp = (a, b) => `<div class="row"><b>${a}</b><b class="num">${b}</b></div>`, strek = (n, av, st = '') => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, n / Math.max(1, av) * 100))}%${st}"></i></div>`;
+  let h = '<div class="to" style="margin-top:16px"><button class="main stor" data-kjop>Legg inn kjøp</button><button class="ghost stor" data-v="list">Handleliste</button></div>';
+  if (r.P.ny) {
+    const f = r.P.pk ? S.kv.filter(k => k.t >= r.P.pk && k.t < r.key) : [], kat = {}; for (const k of f) for (const x of k.v) kat[x.g] = (kat[x.g] || 0) + linjesum(x);
+    const st = Object.entries(kat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, n]) => `${g} ${kk(n)}`);
+    h += kort(`<b>Ny lønningsperiode</b><p>Appen regner med ${kk(O.lonn)} i lønn${r.gk ? `, og trekker fra ${kk(r.gk)} i kreditt` : ''}. Stemmer det med banken?</p>${f.length ? `<p style="margin-top:8px">Forrige periode brukte du ${kk(summ(f, ksum))}${st.length ? '. Mest på: ' + st.join(', ') : ''}.</p>` : ''}<div class="btns"><button class="main" data-ny>Det stemmer</button><button class="ghost" data-saldo>Rett saldo</button></div>`, 'adv');
+  } else if (r.igjen < 0) h += kort(`<b>Du er ${kk(-r.igjen)} på minus.</b><p>${O.buf ? `Bufferen har ${kk(O.buf)}. Bruk den før kreditten.` : 'Se om noe kan vente til etter lønning.'}</p>`, 'adv');
+  else if (r.gaatt >= 3) h += tom < r.dager ? kort(`<b>Med dette tempoet er det tomt ${Math.ceil(r.dager - tom)} ${Math.ceil(r.dager - tom) === 1 ? 'dag' : 'dager'} før lønning.</b><p>Holder du deg under ${kk(Math.max(0, r.fritt / r.dager))} per dag, går det i hop.</p>`, 'adv') : kort(`<b>Du ligger godt an.</b><p>Med dette tempoet har du ca. ${kk(r.fritt - r.tempo * r.dager)} igjen på lønningsdagen.</p>`, 'ok');
+  if (O.mat) h += kort(topp('Mat denne uka', uv >= 0 ? kk(uv) + ' igjen' : kk(-uv) + ' over') + strek(r.uke, r.ukepott) + `<small>Brukt ${kk(r.uke)} av ${kk(r.ukepott)} fram til ${langD(r.sist)}</small>`);
+  if (O.snus) h += kort(topp('Snuskonto', r.sn >= 0 ? kk(r.sn) + ' igjen' : kk(-r.sn) + ' over') + strek(r.snusBrukt, O.snus, ';background:#3fb0a5') + `<small>Brukt ${kk(r.snusBrukt)} av ${kk(O.snus)} fram til lønning</small>`);
+  h += kort(topp('Brukt av neste lønning', kk(r.kred)) + `<p>${r.kred > 0 ? `Neste periode starter med ${kk(O.lonn - r.kred)} i stedet for ${kk(O.lonn)}.` : 'Ingenting på kreditt. Hele neste lønning er din.'}</p>`, r.kred > 0 ? 'adv' : 'ok');
+  h += kort(topp('Buffer', kk(O.buf)) + (O.mal ? strek(O.buf, O.mal) : '') + `<div class="row"><small>${O.mal ? 'Mål ' + kk(O.mal) : 'Sett et mål under Oppsett'}</small><button class="ghost" data-buf>Sett av eller bruk</button></div>`);
+  const ute = [...(r.gk > 0 && !r.P.gkb ? [`<li><button class="chk" data-gk aria-pressed="false" aria-label="Betalt: Kredittregning"><i></i></button><span class="info"><b>Kredittregning</b><small>fra forrige periode</small></span><span class="num">${kk(r.gk)}</span></li>`] : []), ...r.ute.map(({f, d, t}) => `<li><button class="chk" data-bet="${esc(f.id)}|${t}" aria-pressed="false" aria-label="Betalt: ${esc(f.n)}"><i></i></button><span class="info"><b>${esc(f.n)}</b><small>${langD(d)}</small></span><span class="num">${kk(f.b)}</span></li>`)];
+  h += `<h2 class="sec">Kommer før lønning</h2><ul>${ute.join('') || `<li class="empty">${O.faste.length ? 'Alt er betalt.' : 'Legg inn regninger og abonnementer under Faste.'}</li>`}</ul>`;
+  const stor = O.faste.filter(f => f.f > 1).flatMap(f => forfall(f, r.b, flyttP(r.b, 1)));
+  if (stor.length) h += kort(`<b>Kommer i neste periode</b><p>${stor.map(x => `${esc(x.f.n)} ${kk(x.f.b)}, ${langD(x.d)}`).join('<br>')}</p>`);
+  h += kort(`<div class="row"><span><b>Stemmer det med banken?</b><br><small>Appen tror det står ${kk(r.saldo)} på kontoen.</small></span><button class="ghost" data-saldo>Oppdater</button></div>`);
+  if (S.kv.length >= 5 && Date.now() - (S.kopiT || 0) > 30 * DAG) h += kort(`<div class="row"><span><b>Ta en sikkerhetskopi</b><br><small>${S.kopiT ? 'Det er over en måned siden sist.' : 'Alt ligger bare på denne telefonen.'}</small></span><button class="ghost" data-kopi>Lagre kopi</button></div>`, 'adv');
+  $('hj').innerHTML = h;
+}
+
+function faste() {
+  const F = S.oko?.faste || [], so = t => F.filter(f => f.t === t).sort((a, b) => md(b) - md(a)), ab = so('Abonnement'), re = so('Regning'), am = summ(ab, md), ku = summ(ab.filter(f => f.k), md);
+  const mn = m => new Date(2026, m - 1, 1).toLocaleDateString('nb-NO', {month: 'long'});
+  $('nyf').disabled = false; $('fsum').textContent = kk(am) + '/md.'; $('fsub').textContent = `${kk(am * 12)} i året, fordelt på ${ab.length} ${ab.length === 1 ? 'abonnement' : 'abonnementer'}`;
+  const rad = f => `<li><button class="info" data-f="${esc(f.id)}"><b>${esc(f.n)}</b><small>${f.f === 1 ? `trekkes den ${f.d}.` : `${kk(f.b)} ${f.f === 3 ? 'hvert kvartal' : 'i året'}, ${f.f === 3 ? 'blant annet i' : 'i'} ${mn(f.m)}`}</small></button><span class="num">${kk(md(f))}</span>${f.t === 'Abonnement' ? `<button class="mrk" data-k="${esc(f.id)}" aria-pressed="${f.k}">${f.k ? 'Kutte' : 'Kutte?'}</button>` : ''}</li>`;
+  $('fa').innerHTML = !S.oko ? '<div class="kort"><b>Sett opp økonomien først</b><p>Da vet appen når du får lønn, og hvilke trekk som kommer før det.</p><div class="btns"><button class="main" data-v="set">Til oppsett</button></div></div>' :
+    (ab.length ? `<div class="kort ${ku ? 'adv' : ''}"><b>${ku ? `Kutter du de merkede, sparer du ${kk(ku)} i måneden.` : 'Bruker du alle sammen?'}</b><p>${ku ? `Det blir ${kk(ku * 12)} i året.` : 'Trykk «Kutte?» på dem du er usikker på, så ser du hva du sparer.'}</p></div>` : '')
+    + `<h2 class="sec">Abonnementer</h2><ul>${ab.map(rad).join('') || '<li class="empty">Ingen ennå.</li>'}</ul><div class="row sec"><h2>Regninger</h2><b class="num">${kk(summ(re, md))}/md.</b></div><ul>${re.map(rad).join('') || '<li class="empty">Ingen ennå.</li>'}</ul><div class="kort row"><b>Alt fast til sammen</b><b class="num">${kk(summ(F, md))}/md.</b></div>`;
+  $('nyf').parentElement.hidden = !S.oko;
+}
+
+// Konto eller kreditt, felles for kjøp og kvittering
+let betaling = 'konto', jg = 'Dagligvarer';
+const visBetaling = () => { for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === betaling); };
+const JK = ['Dagligvarer', 'Fastfood', SNUS, 'Transport', 'Klær', 'Hjem', 'Moro', 'Annet'];
+function visKjop() {
+  $('j-g').innerHTML = JK.map(g => `<button type="button" class="ghost" data-jg="${g}" aria-pressed="${g === jg}">${g}</button>`).join(''); visBetaling();
+  if (!S.oko) return $('j-i').textContent = '';
+  const n = num($('j-b').value) || 0, r = regn(), p = pott({g: jg});
+  $('j-i').textContent = betaling === 'kreditt' ? `Dette tas fra neste lønning. Da er ${kk(r.kred + n)} av den alt brukt.` : p === 'mat' && S.oko.mat ? `Etter dette: ${kk(r.ukepott - r.uke - n)} igjen til mat denne uka.` : p === 'snus' && S.oko.snus ? `Etter dette: ${kk(r.sn - n)} igjen på snuskontoen.` : `Etter dette: ${kk((r.fritt - n) / r.dager)} fritt per dag.`;
+}
+function aapneKjop(t) { jg = 'Dagligvarer'; betaling = 'konto'; $('j-b').value = $('j-n').value = ''; $('j-d').value = t || iso(new Date()); visKjop(); $('kj').showModal(); $('j-b').focus(); }
+$('nytt').onclick = () => aapneKjop(dag); $('j-b').oninput = visKjop;
+$('j-k').onclick = () => { $('kj').close(); aapneKv({...nyKv([{id: null, n: $('j-n').value.trim(), g: jg, q: 1, p: num($('j-b').value)}]), t: $('j-d').value || iso(new Date()), m: betaling}, 'Legg inn kvittering'); };
+$('kjf').onsubmit = e => {
+  e.preventDefault(); const p = num($('j-b').value); if (!p) return $('j-b').focus();
+  const o = kopi(), n = $('j-n').value.trim(); S.kv.push({...nyKv([{id: null, n: n || jg, g: jg, q: 1, p, pant: 0}]), t: $('j-d').value || iso(new Date()), m: betaling});
+  $('kj').close(); draw(); toast(`${n || jg}, ${kk(p)} lagt inn`, o);
+};
+
+// Faste utgifter
+const VANLIG = [['Netflix'], ['Spotify'], ['YouTube'], ['Viaplay'], ['TV 2 Play'], ['HBO Max'], ['Disney+'], ['Treningssenter'], ['iCloud'], ['Mobil', 'Regning'], ['Internett', 'Regning'], ['Strøm', 'Regning'], ['Husleie', 'Regning'], ['Forsikring', 'Regning']];
+let fcur = null; const visMnd = () => $('f-mb').hidden = $('f-f').value === '1';
+function aapneFast(f) {
+  fcur = f || null; $('fxh').textContent = f ? 'Rett' : 'Legg til'; $('f-h').hidden = !!f; $('f-s').hidden = !f;
+  $('f-c').innerHTML = VANLIG.filter(v => !S.oko.faste.some(x => x.n === v[0])).map(v => `<button type="button" class="ghost" data-va="${v[0]}" data-t="${v[1] || 'Abonnement'}">${v[0]}</button>`).join('');
+  $('f-n').value = f?.n || ''; $('f-b').value = f ? krk(f.b) : ''; $('f-f').value = f?.f || 1; $('f-d').value = f?.d || ''; $('f-m').value = f?.m || new Date().getMonth() + 1; $('f-t').value = f?.t || 'Abonnement'; visMnd(); $('fx').showModal(); $('fx').scrollTo(0, 0);
+}
+$('f-m').innerHTML = Array.from({length: 12}, (_, i) => `<option value="${i + 1}">${new Date(2026, i, 1).toLocaleDateString('nb-NO', {month: 'long'})}</option>`).join('');
+$('f-f').onchange = visMnd; $('nyf').onclick = () => aapneFast();
+$('fxf').onsubmit = e => {
+  e.preventDefault(); const n = $('f-n').value.trim(), b = num($('f-b').value), d = parseInt($('f-d').value, 10); if (!n) return $('f-n').focus(); if (!b) return $('f-b').focus(); if (!(d >= 1 && d <= 31)) return $('f-d').focus();
+  const o = kopi(), x = {n, b, f: Number($('f-f').value), d, m: Number($('f-m').value), t: $('f-t').value}, f = fcur && S.oko.faste.find(f => f.id === fcur.id);
+  if (f) Object.assign(f, x); else S.oko.faste.push({id: 'f' + Date.now(), k: false, bet: [], ...x}); $('fx').close(); draw(); toast(n + ' er lagret', o);
+};
+$('f-s').onclick = () => { const o = kopi(); S.oko.faste = S.oko.faste.filter(f => f.id !== fcur.id); $('fx').close(); draw(); toast(fcur.n + ' er slettet', o); };
+
+// Buffer og saldo
+function buffer(s) { const n = num($('b-b').value); if (!n) return $('b-b').focus(); const o = kopi(), x = s > 0 ? n : Math.min(n, S.oko.buf); S.oko.buf += s * x; regn().P.flytt += s * x; $('bu').close(); draw(); toast(kk(x) + (s > 0 ? ' satt av' : ' tatt fra bufferen'), o); }
+$('buf').onsubmit = e => { e.preventDefault(); buffer(1); }; $('b-ta').onclick = () => buffer(-1);
+const numS = t => { const n = num(t.replace(/[-−–]/g, '')); return n != null && /^\s*[-−–]/.test(t) ? -n : n; };
+$('saf').onsubmit = e => { e.preventDefault(); const n = numS($('s-b').value); if (n == null) return $('s-b').focus(); const o = kopi(); settSaldo(n, num($('s-k').value) || 0, regn()); $('sa').close(); draw(); toast('Saldoen er oppdatert', o); };
+
+function okoKlikk(D) {
+  if ('kjop' in D) aapneKjop(); if (D.jg) { jg = D.jg; visKjop(); } if (D.m) { betaling = D.m; if ($('kj').open) visKjop(); else visBetaling(); }
+  if (D.va) { $('f-n').value = D.va; $('f-t').value = D.t; $('f-b').focus(); } if (D.f) aapneFast(S.oko.faste.find(f => f.id === D.f));
+  if (D.k) { const f = S.oko.faste.find(f => f.id === D.k); f.k = !f.k; draw(); }
+  if (D.bet) { const o = kopi(), n = D.bet.lastIndexOf('|'), f = S.oko.faste.find(f => f.id === D.bet.slice(0, n)); f.bet = [...f.bet, D.bet.slice(n + 1)].slice(-6); draw(); toast(f.n + ' er betalt', o); }
+  if ('gk' in D) { const o = kopi(); regn().P.gkb = true; draw(); toast('Kredittregningen er betalt', o); }
+  if ('ny' in D) { regn().P.ny = false; draw(); } if ('buf' in D) { $('b-b').value = ''; $('bu').showModal(); $('b-b').focus(); } if ('kopi' in D) $('eksport').click();
+  if ('saldo' in D && S.oko) { const r = regn(); $('s-i').innerHTML = `<small>Appen tror det står ${kk(r.saldo)}. Skriv inn det banken viser, så regner den videre derfra. Alle kjøp til nå regnes som trukket.</small>`; $('s-b').value = ''; $('s-k').value = r.kred ? krk(Math.round(r.kred * 100) / 100) : ''; $('sa').showModal(); $('s-b').focus(); }
+}
+
+// Oppsett av økonomien
+const OF = ['dag', 'lonn', 'mat', 'snus', 'buf', 'mal'];
+function fyllOppsett() { const O = S.oko; for (const k of OF) $('o-' + k).value = O?.[k] ? krk(O[k]) : ''; $('o-start').hidden = !!O; $('o-sal').hidden = !O; }
+$('of').onsubmit = e => {
+  e.preventDefault(); const d = parseInt($('o-dag').value, 10), l = num($('o-lonn').value), sa = numS($('o-saldo').value);
+  if (!(d >= 1 && d <= 31)) return $('o-dag').focus(); if (!l) return $('o-lonn').focus(); if (!S.oko && sa == null) return $('o-saldo').focus();
+  const o = kopi(), ny = !S.oko, r = ny ? null : regn(), v = {dag: d, lonn: l}; for (const k of OF.slice(2)) v[k] = num($('o-' + k).value) || 0;
+  if (ny) { S.oko = {...v, faste: [], per: {}}; settSaldo(sa, num($('o-kr0').value) || 0, null); }
+  else { const byttet = d !== S.oko.dag; Object.assign(S.oko, v); if (byttet) settSaldo(r.saldo, r.kred, r); }
+  document.activeElement?.blur(); off = 0; dag = null; view = ny ? 'fa' : 'hjem'; draw(); document.querySelector('main').scrollTop = 0; toast(ny ? 'Lagret. Legg inn det faste, så blir tallet riktig' : 'Lagret', o);
+};
+// Ny dag eller ny periode når appen hentes fram igjen
+document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
 
 // ---------- Innstillinger ----------
 $('nform').onsubmit = e => {
@@ -391,6 +569,7 @@ $('nslett').onclick = () => { nokkel = ''; try { localStorage.removeItem(NLAGER)
 $('showp').onchange = e => { S.show = e.target.checked; draw(); };
 $('eksport').onclick = async () => {
   const t = new Date(), navn = `handlapp-${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.json`;
+  S.kopiT = Date.now(); draw();
   const f = new File([JSON.stringify(S, null, 1)], navn, {type: 'application/json'});
   if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (x) { if (x.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = navn; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);

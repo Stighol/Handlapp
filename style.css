@@ -96,3 +96,14 @@ header .row small{flex:0 1 auto}#nop{text-align:right}
 .pluss{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--act);color:var(--on);font:600 22px/1 system-ui}
 .ny{width:100%;margin:12px 0;padding:10px 14px;overflow-wrap:anywhere}
 input[type=search]{-webkit-appearance:none;appearance:none}
+
+/* Økonomi */
+nav div{grid-template-columns:repeat(5,1fr)}nav button{padding:0 2px;font-size:14px}
+.split{display:flex;height:12px;border-radius:9px;background:#ffffff33;overflow:hidden;margin:12px 0 8px}.split i{transition:width .3s}#sm{background:var(--tag)}#ss{background:#7fd4c1}#sf{background:#ff9cc4}
+.lbl{align-items:flex-start}.lbl b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.lbl span:last-child:not(:first-child){text-align:right}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.stor{min-height:56px}.sum{white-space:nowrap}
+.kort{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:14px}.kort .row b{font-size:18px}.kort .bar{height:10px;background:var(--soft);margin:10px 0 8px}.kort .bar i{background:var(--act)}.kort .row .ghost{flex:none}
+.ok{background:light-dark(#e6f5ea,#173323);border-color:transparent}.adv{background:light-dark(#fff3c4,#43350c);border-color:transparent}.ok small,.adv small{color:inherit}
+.seg [aria-pressed=true]{background:var(--act);color:var(--on)}section>.seg{margin-top:16px}
+.mrk{flex:none;font-size:14px;font-weight:600;padding:0 10px;background:var(--soft)}.mrk[aria-pressed=true]{background:var(--tag);color:var(--tagink)}
+#j-b{font-size:34px;font-weight:800;min-height:68px}#of label{display:block;font-weight:600;margin:14px 0 4px}

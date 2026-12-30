@@ -1,6 +1,6 @@
 // Gjør at appen åpner uten nett. Henter alltid nyeste versjon når det er nett.
-const NAVN = 'handleapp-8';
-const FILER = ['./', 'index.html', 'style.css?v=8', 'leser.js?v=8', 'app.js?v=8', 'manifest.webmanifest', 'ikon.png'];
+const NAVN = 'handleapp-9';
+const FILER = ['./', 'index.html', 'style.css?v=9', 'leser.js?v=9', 'app.js?v=9', 'manifest.webmanifest', 'ikon.png'];
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(NAVN); await c.addAll(FILER.map(f => new Request(f, {cache: 'reload'}))); self.skipWaiting();

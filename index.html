@@ -11,18 +11,24 @@
 <meta name="apple-mobile-web-app-title" content="Handlapp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header><div class="w">
   <h1 id="title">Handlelista</h1>
   <div id="top"><div class="sum" id="sum"></div><div class="bar"><i id="fill"></i></div>
   <div class="row"><small id="cart"></small><small id="nop"></small></div></div>
-  <div id="top2" hidden><div class="row mnd"><button id="mf" aria-label="Forrige måned">‹</button><b id="mnavn"></b><button id="mn" aria-label="Neste måned">›</button></div><div class="sum" id="msum"></div><small id="minfo"></small></div>
+  <div id="top2" hidden><div class="row mnd"><button id="mf" aria-label="Forrige periode">‹</button><b id="mnavn"></b><button id="mn" aria-label="Neste periode">›</button></div><div class="sum" id="msum"></div><small id="minfo"></small></div>
+  <div id="top3" hidden><div class="sum" id="igjen"></div><small id="til"></small>
+    <div id="fordelt"><div class="split"><i id="sm"></i><i id="ss"></i><i id="sf"></i></div><div class="row lbl" id="lbl"></div></div></div>
+  <div id="top4" hidden><div class="sum" id="fsum"></div><small id="fsub"></small></div>
 </div></header>
 
 <main class="w">
+  <section id="v-hjem" hidden><div id="hj"></div></section>
+
   <section id="v-list">
+    <div class="to seg"><button class="ghost" data-v="list" aria-pressed=true>Handleliste</button><button class="ghost" data-v="reg">Mine varer</button></div>
     <form class="add" id="addf"><input id="q" type="search" enterkeyhint="search" placeholder="Søk eller legg til vare" aria-label="Søk eller legg til vare" autocomplete="off" autocorrect="off"><button class="main" id="scanb" type="button">Skann</button></form>
     <ul id="sug"></ul>
     <button class="row lapp" id="lappb"><span>Pantelapp</span><span id="lappt"></span></button>
@@ -31,30 +37,47 @@
   </section>
 
   <section id="v-reg" hidden>
+    <div class="to seg"><button class="ghost" data-v="list">Handleliste</button><button class="ghost" data-v="reg" aria-pressed=true>Mine varer</button></div>
     <p style="padding:18px 0 0"><small>Alt du har skannet eller skrevet inn. Trykk på varen for å rette den.</small></p>
     <ul id="reg"></ul>
   </section>
 
   <section id="v-fb" hidden>
-    <div class="btns"><button class="main" id="nytt">Legg inn et kjøp</button></div>
+    <div class="btns"><button class="main" id="nytt">Legg inn kjøp</button></div>
     <div id="kal"></div>
     <h2 class="sec" id="kth"></h2><div id="kat"></div>
     <h2 class="sec">Kvitteringer</h2><ul id="kvl"></ul>
   </section>
 
+  <section id="v-fa" hidden>
+    <div class="btns"><button class="main" id="nyf">Legg til abonnement eller regning</button></div><div id="fa"></div>
+  </section>
+
   <section id="v-set" hidden>
+    <div class="box"><h2>Økonomi</h2><p>Beløpene lagres bare på denne telefonen.</p>
+      <form id="of">
+        <label for="o-dag">Hvilken dag i måneden får du lønn?</label><input id="o-dag" inputmode="numeric" placeholder="1–31">
+        <label for="o-lonn">Lønn utbetalt</label><input id="o-lonn" inputmode="decimal">
+        <div id="o-start"><label for="o-saldo">Står på kontoen nå</label><input id="o-saldo" inputmode="decimal"><small>Uten sparepenger og buffer.</small>
+        <label for="o-kr0">Brukt på kreditt, betales av neste lønning</label><input id="o-kr0" inputmode="decimal" placeholder="0"></div>
+        <label for="o-mat">Mat og dagligvarer per uke</label><input id="o-mat" inputmode="decimal" placeholder="0">
+        <label for="o-snus">Snus per lønningsperiode</label><input id="o-snus" inputmode="decimal" placeholder="0">
+        <label for="o-buf">Buffer du har nå</label><input id="o-buf" inputmode="decimal" placeholder="0">
+        <label for="o-mal">Mål for bufferen</label><input id="o-mal" inputmode="decimal" placeholder="0">
+        <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="o-sal" data-saldo>Oppdater saldo</button></div>
+      </form></div>
     <div class="box"><h2>API-nøkkel fra Kassalapp</h2><p id="nstatus"></p>
       <form class="add" id="nform"><input id="nokkel" type="password" autocomplete="off" placeholder="Lim inn nøkkelen" aria-label="API-nøkkel"><button class="main">Lagre</button></form>
       <button class="ghost" id="nslett">Slett nøkkelen</button></div>
     <div class="box row"><label for="showp"><b>Vis priser</b><br><small>Slå av for en helt enkel liste</small></label><input id="showp" type="checkbox"></div>
-    <div class="box"><h2>Sikkerhetskopi</h2><p>Lista, varene og kvitteringene ligger bare på denne telefonen. Ta en kopi av og til. Nøkkelen er ikke med.</p>
+    <div class="box"><h2>Sikkerhetskopi</h2><p>Lista, varene, kvitteringene og økonomien ligger bare på denne telefonen. Ta en kopi av og til. Nøkkelen er ikke med.</p>
       <div class="btns"><button class="ghost" id="eksport">Lagre kopi</button><button class="ghost" id="importb">Hent inn kopi</button></div>
       <input id="importf" type="file" accept=".json,application/json" hidden></div>
     <div class="box"><h2>Om prisene</h2><p>Din egen pris går alltid først. Ellers bruker appen et anslag: midtprisen fra butikkene som har ferske priser i Kassalapp. Rema 1000, Kiwi og Coop har ikke det, så rett prisen når du ser den i butikken. Trykk på den gule prislappen og skriv hylleprisen. Panten legges til for seg.</p></div>
   </section>
 </main>
 
-<nav><div class="w" id="nav"><button data-v="list">Liste</button><button data-v="reg">Varer</button><button data-v="fb">Forbruk</button><button data-v="set">Oppsett</button></div></nav>
+<nav><div class="w" id="nav"><button data-v="hjem">Hjem</button><button data-v="list">Handle</button><button data-v="fb">Forbruk</button><button data-v="fa">Faste</button><button data-v="set">Oppsett</button></div></nav>
 <div id="toast" class="row" role="status" hidden><span id="tt"></span><button id="undo">Angre</button></div>
 
 <dialog id="scan" aria-labelledby="sh">
@@ -94,7 +117,43 @@
   <label for="klapp">Pantelapp (trekkes fra)</label><input id="klapp" inputmode="decimal" placeholder="0">
   <div class="row ksum"><b>Å betale</b><b id="ks"></b></div><small id="kpant"></small>
   <label for="kt">Betalt totalt (valgfritt)</label><input id="kt" inputmode="decimal"><small>Beløpet etter pantelapp. Fyll inn hvis kvitteringen viser noe annet enn summen over.</small>
+  <p class="lab">Betalt med</p><div class="to seg" data-seg="k"><button type="button" class="ghost" data-m="konto">Konto</button><button type="button" class="ghost" data-m="kreditt">Kreditt</button></div>
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="kslett">Slett</button><button type="button" class="ghost" id="kx">Avbryt</button></div>
+</form></dialog>
+
+<dialog id="kj" aria-labelledby="kjh"><form id="kjf">
+  <h2 id="kjh">Legg inn kjøp</h2>
+  <label for="j-b">Beløp</label><input id="j-b" inputmode="decimal" autocomplete="off" placeholder="0">
+  <p class="lab">Hva gikk det til?</p><div class="sug seg" id="j-g"></div>
+  <div class="to"><div><label for="j-n">Hva kjøpte du?</label><input id="j-n" autocomplete="off" placeholder="Valgfritt"></div><div><label for="j-d">Dato</label><input id="j-d" type="date"></div></div>
+  <p class="lab">Betalt med</p><div class="to seg" data-seg="j"><button type="button" class="ghost" data-m="konto">Konto</button><button type="button" class="ghost" data-m="kreditt">Kreditt</button></div>
+  <p style="margin-top:8px"><small id="j-i"></small></p>
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" data-lukk>Avbryt</button></div>
+  <div class="btns"><button type="button" class="ghost" id="j-k">Flere varer? Før hele kvitteringen</button></div>
+</form></dialog>
+
+<dialog id="fx" aria-labelledby="fxh"><form id="fxf">
+  <h2 id="fxh"></h2>
+  <div id="f-h"><p class="lab">Velg en vanlig, eller skriv selv</p><div class="sug" id="f-c"></div></div>
+  <label for="f-n">Navn</label><input id="f-n" autocomplete="off">
+  <label for="f-b">Beløp</label><input id="f-b" inputmode="decimal" autocomplete="off">
+  <div class="to"><div><label for="f-f">Hvor ofte</label><select id="f-f"><option value="1">Hver måned</option><option value="3">Hvert kvartal</option><option value="12">Hvert år</option></select></div><div><label for="f-d">Trekkes den</label><input id="f-d" inputmode="numeric" placeholder="1–31"></div></div>
+  <div id="f-mb"><label for="f-m">Trekkes neste gang i</label><select id="f-m"></select></div>
+  <label for="f-t">Type</label><select id="f-t"><option>Abonnement</option><option>Regning</option></select>
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="f-s">Slett</button><button type="button" class="ghost" data-lukk>Avbryt</button></div>
+</form></dialog>
+
+<dialog id="bu" aria-labelledby="buh"><form id="buf">
+  <h2 id="buh">Buffer</h2><p style="margin-top:6px">Bruk den når måneden blir trang, så slipper du kreditten.</p>
+  <label for="b-b">Beløp</label><input id="b-b" inputmode="decimal" autocomplete="off">
+  <div class="btns"><button class="main">Sett av</button><button type="button" class="ghost" id="b-ta">Ta fra bufferen</button><button type="button" class="ghost" data-lukk>Avbryt</button></div>
+</form></dialog>
+
+<dialog id="sa" aria-labelledby="sah"><form id="saf">
+  <h2 id="sah">Oppdater saldo</h2><p id="s-i" style="margin-top:6px"></p>
+  <label for="s-b">Står på kontoen nå</label><input id="s-b" inputmode="decimal" autocomplete="off"><small>Uten sparepenger og buffer.</small>
+  <label for="s-k">Brukt på kreditt, betales av neste lønning</label><input id="s-k" inputmode="decimal" autocomplete="off" placeholder="0">
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" data-lukk>Avbryt</button></div>
 </form></dialog>
 
 <div id="snu"><p>Snu telefonen på høykant</p></div>
@@ -104,7 +163,7 @@
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="lslett">Fjern</button><button type="button" class="ghost" id="lx">Avbryt</button></div>
 </form></dialog>
 
-<script src="leser.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="leser.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
