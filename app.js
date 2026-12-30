@@ -433,7 +433,7 @@ function beregn(key) {
   const matIgjen = Math.max(0, ukepott - uke) + Math.max(0, mellom(sist, slutt)) * O.mat / 7, snusBrukt = summ(alle, k => deling(k).snus), sn = O.snus - snusBrukt;
   const mat = Math.min(Math.max(0, igjen), matIgjen), snr = Math.max(0, Math.min(igjen - mat, sn)), fritt = igjen - mat - snr, dager = Math.max(1, mellom(i, b)), gaatt = mellom(st, i) + 1;
   const ute = regninger.filter(x => !x.bet && x.d >= i);
-  return {key, P, a, b, i, alle, igjen, gk, regninger, ute, uke, ukepott, sist, sn, snusBrukt, mat, snr, fritt, dager, gaatt, tempo: summ(ko, k => deling(k).fritt) / gaatt, kred: P.kr0 + summ(nye.filter(k => k.m === 'kreditt'), ksum), saldo: igjen + summ(ute, x => x.f.b) + (P.gkb ? 0 : gk)};
+  return {key, P, a, b, i, alle, igjen, gk, regninger, ute, uke, ukepott, sist, sn, snusBrukt, mat, snr, fritt, mangler: Math.max(0, matIgjen + Math.max(0, sn) - Math.max(0, igjen)), dager, gaatt, tempo: summ(ko, k => deling(k).fritt) / gaatt, kred: P.kr0 + summ(nye.filter(k => k.m === 'kreditt'), ksum), saldo: igjen + summ(ute, x => x.f.b) + (P.gkb ? 0 : gk)};
 }
 // Finner gjeldende periode, og starter nye når lønningsdagen er passert
 function regn() {
@@ -458,7 +458,7 @@ function hjem() {
     $('igjen').textContent = 'Kom i gang'; $('til').textContent = 'Se hva du har igjen til neste lønning';
     $('hj').innerHTML = `<div class="kort"><b>Fyll inn lønningsdag, lønn og saldo</b><p>Så regner appen ut hva du har igjen, og hva du kan bruke per dag. Legg etterpå inn regninger og abonnementer under Faste.</p><div class="btns"><button class="main" data-v="set">Sett opp økonomien</button></div></div><div class="to" style="margin-top:14px"><button class="ghost" data-kjop>Legg inn kjøp</button><button class="ghost" data-v="list">Handleliste</button></div>`; return;
   }
-  const r = regn(), t = Math.max(1, r.igjen), uv = r.ukepott - r.uke, tom = r.tempo > 0 ? r.fritt / r.tempo : 1e9;
+  const r = regn(), t = Math.max(1, r.igjen), uv = Math.min(r.ukepott - r.uke, r.mat), tom = r.tempo > 0 ? r.fritt / r.tempo : 1e9;
   $('igjen').textContent = kk(r.igjen); $('til').textContent = `${r.dager} ${r.dager === 1 ? 'dag' : 'dager'} til ${langD(r.b)}. ${O.faste.length ? 'Alt fast er trukket fra.' : 'Faste utgifter er ikke lagt inn ennå.'}`;
   $('sm').style.width = r.mat / t * 100 + '%'; $('ss').style.width = r.snr / t * 100 + '%'; $('sf').style.width = Math.max(0, r.fritt) / t * 100 + '%';
   $('lbl').innerHTML = [O.mat && [r.mat, 'til mat'], O.snus && [r.snr, 'til snus'], [r.fritt, r.fritt > 0 ? `fritt, ${kk(r.fritt / r.dager)} per dag` : 'fritt']].filter(Boolean).map(([n, l]) => `<span><b>${kk(n)}</b><small>${l}</small></span>`).join('');
@@ -469,9 +469,10 @@ function hjem() {
     const st = Object.entries(kat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, n]) => `${g} ${kk(n)}`);
     h += kort(`<b>Ny lønningsperiode</b><p>Appen regner med ${kk(O.lonn)} i lønn${r.gk ? `, og trekker fra ${kk(r.gk)} i kreditt` : ''}. Stemmer det med banken?</p>${f.length ? `<p style="margin-top:8px">Forrige periode brukte du ${kk(summ(f, ksum))}${st.length ? '. Mest på: ' + st.join(', ') : ''}.</p>` : ''}<div class="btns"><button class="main" data-ny>Det stemmer</button><button class="ghost" data-saldo>Rett saldo</button></div>`, 'adv');
   } else if (r.igjen < 0) h += kort(`<b>Du er ${kk(-r.igjen)} på minus.</b><p>${O.buf ? `Bufferen har ${kk(O.buf)}. Bruk den før kreditten.` : 'Se om noe kan vente til etter lønning.'}</p>`, 'adv');
+  else if (r.mangler >= 1) h += kort(`<b>Det mangler ${kk(r.mangler)} for å dekke ${O.mat && O.snus ? 'mat og snus' : O.mat ? 'maten' : 'snusen'} fram til lønning.</b><p>Det frie beløpet er brukt opp. ${O.mat && O.snus ? 'Maten dekkes først, så snusen får det som er igjen.' : ''}${O.buf ? ` Bufferen har ${kk(O.buf)}.` : ''}</p>`, 'adv');
   else if (r.gaatt >= 3) h += tom < r.dager ? kort(`<b>Med dette tempoet er det tomt ${Math.ceil(r.dager - tom)} ${Math.ceil(r.dager - tom) === 1 ? 'dag' : 'dager'} før lønning.</b><p>Holder du deg under ${kk(Math.max(0, r.fritt / r.dager))} per dag, går det i hop.</p>`, 'adv') : kort(`<b>Du ligger godt an.</b><p>Med dette tempoet har du ca. ${kk(r.fritt - r.tempo * r.dager)} igjen på lønningsdagen.</p>`, 'ok');
-  if (O.mat) h += kort(topp('Mat denne uka', uv >= 0 ? kk(uv) + ' igjen' : kk(-uv) + ' over') + strek(r.uke, r.ukepott) + `<small>Brukt ${kk(r.uke)} av ${kk(r.ukepott)} fram til ${langD(r.sist)}</small>`);
-  if (O.snus) h += kort(topp('Snuskonto', r.sn >= 0 ? kk(r.sn) + ' igjen' : kk(-r.sn) + ' over') + strek(r.snusBrukt, O.snus, ';background:#3fb0a5') + `<small>Brukt ${kk(r.snusBrukt)} av ${kk(O.snus)} fram til lønning</small>`);
+  if (O.mat) h += kort(topp('Mat denne uka', uv >= 0 ? kk(uv) + ' igjen' : kk(-uv) + ' over') + strek(r.uke, r.ukepott) + `<small>Brukt ${kk(r.uke)} av ${kk(r.ukepott)} fram til ${langD(r.sist)}${r.ukepott - r.uke > r.mat + .5 ? `. Budsjettet har ${kk(r.ukepott - r.uke)} igjen, men pengene rekker ikke` : ''}</small>`);
+  if (O.snus) h += kort(topp('Snuskonto', r.sn >= 0 ? kk(r.snr) + ' igjen' : kk(-r.sn) + ' over') + strek(O.snus - r.snr, O.snus, ';background:#3fb0a5') + `<small>Brukt ${kk(r.snusBrukt)} av ${kk(O.snus)} fram til lønning${r.sn > r.snr + .5 ? `. ${kk(r.sn - r.snr)} av potten mangler dekning` : ''}</small>`);
   h += kort(topp('Brukt av neste lønning', kk(r.kred)) + `<p>${r.kred > 0 ? `Neste periode starter med ${kk(O.lonn - r.kred)} i stedet for ${kk(O.lonn)}.` : 'Ingenting på kreditt. Hele neste lønning er din.'}</p>`, r.kred > 0 ? 'adv' : 'ok');
   h += kort(topp('Buffer', kk(O.buf)) + (O.mal ? strek(O.buf, O.mal) : '') + `<div class="row"><small>${O.mal ? 'Mål ' + kk(O.mal) : 'Sett et mål under Oppsett'}</small><button class="ghost" data-buf>Sett av eller bruk</button></div>`);
   const ute = [...(r.gk > 0 && !r.P.gkb ? [`<li><button class="chk" data-gk aria-pressed="false" aria-label="Betalt: Kredittregning"><i></i></button><span class="info"><b>Kredittregning</b><small>fra forrige periode</small></span><span class="num">${kk(r.gk)}</span></li>`] : []), ...r.ute.map(({f, d, t}) => `<li><button class="chk" data-bet="${esc(f.id)}|${t}" aria-pressed="false" aria-label="Betalt: ${esc(f.n)}"><i></i></button><span class="info"><b>${esc(f.n)}</b><small>${langD(d)}</small></span><span class="num">${kk(f.b)}</span></li>`)];
@@ -502,7 +503,7 @@ function visKjop() {
   $('j-g').innerHTML = JK.map(g => `<button type="button" class="ghost" data-jg="${g}" aria-pressed="${g === jg}">${g}</button>`).join(''); visBetaling();
   if (!S.oko) return $('j-i').textContent = '';
   const n = num($('j-b').value) || 0, r = regn(), p = pott({g: jg});
-  $('j-i').textContent = betaling === 'kreditt' ? `Dette tas fra neste lønning. Da er ${kk(r.kred + n)} av den alt brukt.` : p === 'mat' && S.oko.mat ? `Etter dette: ${kk(r.ukepott - r.uke - n)} igjen til mat denne uka.` : p === 'snus' && S.oko.snus ? `Etter dette: ${kk(r.sn - n)} igjen på snuskontoen.` : `Etter dette: ${kk((r.fritt - n) / r.dager)} fritt per dag.`;
+  $('j-i').textContent = betaling === 'kreditt' ? `Dette tas fra neste lønning. Da er ${kk(r.kred + n)} av den alt brukt.` : p === 'mat' && S.oko.mat ? `Etter dette: ${kk(Math.min(r.ukepott - r.uke, r.mat) - n)} igjen til mat denne uka.` : p === 'snus' && S.oko.snus ? `Etter dette: ${kk(Math.min(r.sn, r.snr) - n)} igjen på snuskontoen.` : n > r.fritt && (S.oko.mat || S.oko.snus) ? `Du har ${kk(Math.max(0, r.fritt))} fritt. ${kk(n - Math.max(0, r.fritt))} tas fra det som er satt av til mat og snus.` : `Etter dette: ${kk((r.fritt - n) / r.dager)} fritt per dag.`;
 }
 function aapneKjop(t) { jg = 'Dagligvarer'; betaling = 'konto'; $('j-b').value = $('j-n').value = ''; $('j-d').value = t || iso(new Date()); visKjop(); $('kj').showModal(); $('j-b').focus(); }
 $('nytt').onclick = () => aapneKjop(dag); $('j-b').oninput = visKjop;
