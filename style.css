@@ -79,3 +79,12 @@ dialog{box-shadow:0 90px 0 var(--bg)}
 /* Liggende telefon: vis beskjed i stedet for en skjev app. Alt du holder på med blir stående. */
 #snu{display:none;position:absolute;inset:0;z-index:9;background:var(--beet);color:#fff;place-items:center;text-align:center;font-size:20px;font-weight:600}
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse) and (min-width:560px){#snu{display:grid}dialog[open]{visibility:hidden}dialog::backdrop{background:none}}
+
+/* Pant og trykkbar prislapp */
+.prisb{flex:none;padding:0;border-radius:6px}.prisb .tag{display:block}
+.pantv{display:flex;gap:8px}.pantv input{width:92px;flex:none}.pantv button{flex:1;padding:0 6px}
+.kl .pantr{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0;font-weight:400;font-size:14px;color:var(--dim)}.pantr input{width:92px;font-size:16px;color:var(--ink)}
+header .row small{flex:0 1 auto}#nop{text-align:right}
+
+/* Pantelapp */
+.lapp{width:100%;padding:0 0 0 14px;border:1.5px dashed var(--line);margin-top:6px;font-weight:600}.lapp .tag{margin-right:8px}

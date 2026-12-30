@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Handlapp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header><div class="w">
@@ -25,6 +25,7 @@
   <section id="v-list">
     <form class="add" id="addf"><input id="q" placeholder="Skriv inn en vare" aria-label="Skriv inn en vare" autocomplete="off"><button class="main" id="scanb" type="button">Skann</button></form>
     <div class="sug" id="sug"></div>
+    <button class="row lapp" id="lappb"><span>Pantelapp</span><span id="lappt"></span></button>
     <ul id="todo"></ul>
     <div id="donebox"><h2 class="sec">I korga</h2><ul id="done"></ul><div class="btns"><button class="main" id="ferdig">Ferdig, lagre kvittering</button><button class="ghost" id="clear">Tøm uten å lagre</button></div></div>
   </section>
@@ -49,7 +50,7 @@
     <div class="box"><h2>Sikkerhetskopi</h2><p>Lista, varene og kvitteringene ligger bare på denne telefonen. Ta en kopi av og til. Nøkkelen er ikke med.</p>
       <div class="btns"><button class="ghost" id="eksport">Lagre kopi</button><button class="ghost" id="importb">Hent inn kopi</button></div>
       <input id="importf" type="file" accept=".json,application/json" hidden></div>
-    <div class="box"><h2>Om prisene</h2><p>Din egen pris går alltid først. Ellers bruker appen et anslag: midtprisen fra butikkene som har ferske priser i Kassalapp. Rema 1000, Kiwi og Coop har ikke det, så rett prisen når du ser den i butikken.</p></div>
+    <div class="box"><h2>Om prisene</h2><p>Din egen pris går alltid først. Ellers bruker appen et anslag: midtprisen fra butikkene som har ferske priser i Kassalapp. Rema 1000, Kiwi og Coop har ikke det, så rett prisen når du ser den i butikken. Trykk på den gule prislappen og skriv hylleprisen. Panten legges til for seg.</p></div>
   </section>
 </main>
 
@@ -64,7 +65,7 @@
   <div class="btns" id="resb" hidden><button class="main" id="neste">Skann neste</button><button class="ghost" id="resed">Rett vare</button><button class="ghost" id="resun">Angre</button></div>
   <form id="unk" hidden>
     <label for="un">Hva heter varen?</label><input id="un" autocomplete="off">
-    <label for="up">Din pris (valgfritt)</label><input id="up" inputmode="decimal" placeholder="f.eks. 39,90">
+    <label for="up">Din pris uten pant (valgfritt)</label><input id="up" inputmode="decimal" placeholder="f.eks. 39,90">
     <label for="ug">Kategori</label><select id="ug"></select>
     <p class="lab" id="ul">Ikon</p><div class="pick" id="uk" role="radiogroup" aria-labelledby="ul"></div>
     <div class="btns"><button class="main">Lagre og legg på lista</button><button type="button" class="ghost" id="uavbryt">Hopp over</button></div>
@@ -76,7 +77,8 @@
 <dialog id="edit" aria-labelledby="eh"><form id="ef">
   <h2 id="eh">Rett vare</h2>
   <div id="eqbox"><p class="lab">Antall</p><div class="qty"><button type="button" class="ghost" id="minus" aria-label="Færre">−</button><b id="eq"></b><button type="button" class="ghost" id="plus" aria-label="Flere">+</button></div></div>
-  <label for="ep">Din pris per stk</label><input id="ep" inputmode="decimal"><small id="einfo"></small>
+  <label for="ep">Hyllepris per stk, uten pant</label><input id="ep" inputmode="decimal"><small id="einfo"></small>
+  <div id="pantboks"><label for="epa">Pant per stk</label><div class="pantv"><input id="epa" inputmode="decimal" placeholder="0"><button type="button" class="ghost" data-pant="0">Uten</button><button type="button" class="ghost" data-pant="2">2 kr</button><button type="button" class="ghost" data-pant="3">3 kr</button></div><small>2 kr til og med 0,5 liter, 3 kr over. Har pakken flere flasker, skriv summen.</small></div>
   <label for="en">Navn</label><input id="en" autocomplete="off">
   <label for="eg">Kategori</label><select id="eg"></select>
   <p class="lab" id="el">Ikon</p><div class="pick" id="ek" role="radiogroup" aria-labelledby="el"></div>
@@ -89,13 +91,20 @@
   <div class="sug" id="kbs"></div>
   <div id="kl"></div>
   <button type="button" class="ghost" id="kny">+ Legg til linje</button>
-  <div class="row ksum"><b>Sum varer</b><b id="ks"></b></div>
-  <label for="kt">Betalt totalt (valgfritt)</label><input id="kt" inputmode="decimal"><small>Fyll inn hvis kvitteringen viser noe annet enn summen over.</small>
+  <label for="klapp">Pantelapp (trekkes fra)</label><input id="klapp" inputmode="decimal" placeholder="0">
+  <div class="row ksum"><b>Å betale</b><b id="ks"></b></div><small id="kpant"></small>
+  <label for="kt">Betalt totalt (valgfritt)</label><input id="kt" inputmode="decimal"><small>Beløpet etter pantelapp. Fyll inn hvis kvitteringen viser noe annet enn summen over.</small>
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="kslett">Slett</button><button type="button" class="ghost" id="kx">Avbryt</button></div>
 </form></dialog>
 
 <div id="snu"><p>Snu telefonen på høykant</p></div>
-<script src="leser.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<dialog id="lapp" aria-labelledby="lh"><form id="lf">
+  <h2 id="lh">Pantelapp</h2>
+  <label for="ld">Beløpet på lappen</label><input id="ld" inputmode="decimal" autocomplete="off" placeholder="f.eks. 45"><small>Trekkes fra totalen. Har du flere lapper, skriv summen.</small>
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="lslett">Fjern</button><button type="button" class="ghost" id="lx">Avbryt</button></div>
+</form></dialog>
+
+<script src="leser.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
