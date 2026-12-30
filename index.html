@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Handlapp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header><div class="w">
@@ -23,8 +23,8 @@
 
 <main class="w">
   <section id="v-list">
-    <form class="add" id="addf"><input id="q" placeholder="Skriv inn en vare" aria-label="Skriv inn en vare" autocomplete="off"><button class="main" id="scanb" type="button">Skann</button></form>
-    <div class="sug" id="sug"></div>
+    <form class="add" id="addf"><input id="q" type="search" enterkeyhint="search" placeholder="Søk eller legg til vare" aria-label="Søk eller legg til vare" autocomplete="off" autocorrect="off"><button class="main" id="scanb" type="button">Skann</button></form>
+    <ul id="sug"></ul>
     <button class="row lapp" id="lappb"><span>Pantelapp</span><span id="lappt"></span></button>
     <ul id="todo"></ul>
     <div id="donebox"><h2 class="sec">I korga</h2><ul id="done"></ul><div class="btns"><button class="main" id="ferdig">Ferdig, lagre kvittering</button><button class="ghost" id="clear">Tøm uten å lagre</button></div></div>
@@ -104,7 +104,7 @@
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="lslett">Fjern</button><button type="button" class="ghost" id="lx">Avbryt</button></div>
 </form></dialog>
 
-<script src="leser.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="leser.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

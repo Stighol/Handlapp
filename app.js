@@ -130,11 +130,27 @@ function typed() {
   if (!r) { const g = gjett(n); r = {id: 'm' + Date.now(), n: n[0].toUpperCase() + n.slice(1), g, k: IK[g], img: null, own: null, est: null, d: null, at: null}; S.reg.push(r); }
   $('q').value = ''; sug(); put(r.id); toast(r.n + ' lagt til', o);
 }
-function sug() {
-  const q = $('q').value.trim().toLowerCase();
-  $('sug').innerHTML = q ? S.reg.filter(r => r.n.toLowerCase().includes(q)).slice(0, 4).map(r => `<button type="button" class="ghost" data-add="${esc(r.id)}">${esc(r.n)}</button>`).join('') + '<button type="button" class="main" data-new>Legg til</button>' : '';
+// Søker i lagrede varer. Alle ordene må finnes i navnet eller kategorien, og treff først i navnet kommer øverst.
+const flat = t => t.toLowerCase().replace(/\s+/g, ' ').trim();
+function finn(sok) {
+  const q = flat(sok), ord = q.split(' '), tett = q.replace(/ /g, '');
+  return S.reg.map(r => {
+    const n = flat(r.n), g = r.g.toLowerCase();
+    const p = n === q ? 0 : n.startsWith(q) ? 1 : ord.every(o => (' ' + n).includes(' ' + o)) ? 2 : ord.every(o => n.includes(o)) || n.replace(/ /g, '').includes(tett) ? 3 : ord.every(o => n.includes(o) || g.includes(o)) ? 4 : 9;
+    return {r, p};
+  }).filter(x => x.p < 9).sort((a, b) => a.p - b.p || a.r.n.localeCompare(b.r.n, 'nb')).map(x => x.r);
 }
-$('q').oninput = sug; $('addf').onsubmit = e => { e.preventDefault(); typed(); };
+function sug() {
+  const q = $('q').value.trim(), f = q ? finn(q) : [];
+  $('v-list').classList.toggle('sok', !!q);
+  $('sug').innerHTML = !q ? '' : f.slice(0, 8).map(r => {
+    const l = S.list.find(e => e.id === r.id);
+    return `<li><button type="button" class="treff" data-add="${esc(r.id)}">${pic(r)}<span class="info"><b>${esc(r.n)}</b><small>${l ? (l.d ? 'ligger i korga' : `på lista, ${l.q} stk`) : sub(r) || esc(r.g)}</small></span>${tag(r)}<i class="pluss">+</i></button></li>`;
+  }).join('') + (f.length > 8 ? `<li><small>${f.length - 8} til. Skriv litt mer for å finne den.</small></li>` : '')
+    + (f.some(r => flat(r.n) === flat(q)) ? '' : `<li><button type="button" class="ghost ny" data-new>Legg til «${esc(q)}» som ny vare</button></li>`);
+}
+$('q').oninput = sug; // Enter lager bare ny vare når ingenting ligner. Ellers lukkes tastaturet, så du kan velge fra treffene.
+$('addf').onsubmit = e => { e.preventDefault(); const q = $('q').value, f = finn(q); if (!q.trim()) return; if (!f.length || flat(f[0].n) === flat(q)) typed(); else $('q').blur(); };
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
