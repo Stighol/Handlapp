@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Handlapp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header><div class="w">
@@ -57,15 +57,18 @@
     <div class="box"><h2>Økonomi</h2><p>Beløpene lagres bare på denne telefonen.</p>
       <form id="of">
         <label for="o-dag">Hvilken dag i måneden får du lønn?</label><input id="o-dag" inputmode="numeric" placeholder="1–31">
-        <label for="o-lonn">Lønn utbetalt</label><input id="o-lonn" inputmode="decimal">
+        <label for="o-ud">Noen måneder kommer den en annen dag</label><input id="o-ud" inputmode="numeric" placeholder="La stå tomt hvis nei"><small>Velg hvilke måneder det gjelder:</small>
+        <div class="seg" id="o-um"></div>
+        <div class="row" style="margin-top:14px"><label for="o-helg" style="margin:0">Er det helg, kommer lønna fredagen før</label><input id="o-helg" type="checkbox"></div>
         <div id="o-start"><label for="o-saldo">Står på kontoen nå</label><input id="o-saldo" inputmode="decimal"><small>Uten sparepenger og buffer.</small>
         <label for="o-kr0">Brukt på kreditt, betales av neste lønning</label><input id="o-kr0" inputmode="decimal" placeholder="0"></div>
         <label for="o-mat">Mat og dagligvarer per uke</label><input id="o-mat" inputmode="decimal" placeholder="0">
-        <label for="o-snus">Snus per lønningsperiode</label><input id="o-snus" inputmode="decimal" placeholder="0">
+        <label for="o-snus">Snus per måned</label><input id="o-snus" inputmode="decimal" placeholder="0"><small>Blir høyere i lange lønningsperioder og lavere i korte.</small>
         <label for="o-buf">Buffer du har nå</label><input id="o-buf" inputmode="decimal" placeholder="0">
         <label for="o-mal">Mål for bufferen</label><input id="o-mal" inputmode="decimal" placeholder="0">
         <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="o-sal" data-saldo>Oppdater saldo</button></div>
-      </form></div>
+      </form>
+      <div id="o-lb"><h2 class="sec">Lønn</h2><ul id="o-ll"></ul><button class="ghost" id="o-lr" data-lonn></button></div></div>
     <div class="box"><h2>API-nøkkel fra Kassalapp</h2><p id="nstatus"></p>
       <form class="add" id="nform"><input id="nokkel" type="password" autocomplete="off" placeholder="Lim inn nøkkelen" aria-label="API-nøkkel"><button class="main">Lagre</button></form>
       <button class="ghost" id="nslett">Slett nøkkelen</button></div>
@@ -149,6 +152,13 @@
   <div class="btns"><button class="main">Sett av</button><button type="button" class="ghost" id="b-ta">Ta fra bufferen</button><button type="button" class="ghost" data-lukk>Avbryt</button></div>
 </form></dialog>
 
+<dialog id="lo" aria-labelledby="loh"><form id="lof">
+  <h2 id="loh">Lønningsdag</h2><div id="l-s"></div>
+  <label for="l-b">Hva fikk du utbetalt?</label><input id="l-b" inputmode="decimal" autocomplete="off" placeholder="0"><small>Beløpet som kom på konto, med overtid og bonus.</small>
+  <p id="l-i" role="status" style="margin-top:10px"></p>
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="l-x" data-lukk></button></div>
+</form></dialog>
+
 <dialog id="sa" aria-labelledby="sah"><form id="saf">
   <h2 id="sah">Oppdater saldo</h2><p id="s-i" style="margin-top:6px"></p>
   <label for="s-b">Står på kontoen nå</label><input id="s-b" inputmode="decimal" autocomplete="off"><small>Uten sparepenger og buffer.</small>
@@ -163,7 +173,7 @@
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="lslett">Fjern</button><button type="button" class="ghost" id="lx">Avbryt</button></div>
 </form></dialog>
 
-<script src="leser.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="leser.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

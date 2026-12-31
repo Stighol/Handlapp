@@ -49,7 +49,7 @@ dialog{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 img.pic{object-fit:contain;background:#fff;border-radius:6px}
 li.empty{display:block}
 .box{padding-block:20px;border-bottom:1px solid var(--line)}
-#showp{width:28px;min-height:28px;flex:none;accent-color:var(--act)}
+#showp,#o-helg{width:28px;min-height:28px;flex:none;accent-color:var(--act)}
 
 /* Versjon 2: skanner, kvitteringer og forbruk */
 nav div{grid-template-columns:repeat(4,1fr)}nav button{padding:0 4px;font-size:15px}
@@ -106,4 +106,5 @@ nav div{grid-template-columns:repeat(5,1fr)}nav button{padding:0 2px;font-size:1
 .ok{background:light-dark(#e6f5ea,#173323);border-color:transparent}.adv{background:light-dark(#fff3c4,#43350c);border-color:transparent}.ok small,.adv small{color:inherit}
 .seg [aria-pressed=true]{background:var(--act);color:var(--on)}section>.seg{margin-top:16px}
 .mrk{flex:none;font-size:14px;font-weight:600;padding:0 10px;background:var(--soft)}.mrk[aria-pressed=true]{background:var(--tag);color:var(--tagink)}
-#j-b{font-size:34px;font-weight:800;min-height:68px}#of label{display:block;font-weight:600;margin:14px 0 4px}
+#j-b,#l-b{font-size:34px;font-weight:800;min-height:68px}#of label{display:block;font-weight:600;margin:14px 0 4px}
+#o-um{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}

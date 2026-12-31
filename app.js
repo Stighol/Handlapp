@@ -71,14 +71,17 @@ function rens(d) {      // gjør lagrede og importerte data trygge å bruke
   }
   return {v: 1, ferdig: true, show: d.show !== false, lapp: tall(d.lapp) || 0, reg, list, kv, kopiT: tall(d.kopiT), oko: rensOko(d.oko)};
 }
-// oko:   {dag: lønningsdag, lonn, mat: per uke, snus: per periode, buf, mal, faste, per}
+// oko:   {dag: lønningsdag, lonner: {periode: faktisk lønn}, lonn: gammelt fast beløp, bare til anslag, mat: per uke, snus: per periode, buf, mal, faste, per}
 // faste: {id, n, b: beløp, f: 1/3/12 måneder mellom hver, d: dag, m: måned når f > 1, t: type, k: vurderes kuttet, bet: betalte forfall}
 // per:   ett regnestykke per lønningsperiode, med startdatoen som nøkkel. Forklart ved regn().
 function rensOko(o) {
   if (!o || !(o.dag >= 1 && o.dag <= 31)) return null;
   const n = x => typeof x === 'number' && isFinite(x) ? x : 0, DT = /^\d{4}-\d\d-\d\d$/, per = {};
-  for (const [k, p] of Object.entries(o.per || {})) if (DT.test(k) && p) per[k] = {ts: tall(p.ts), inn: n(p.inn), gk: n(p.gk), gkb: !!p.gkb, kr0: n(p.kr0), flytt: n(p.flytt), px: liste(p.px).map(String), ny: !!p.ny, pk: DT.test(p.pk) ? p.pk : null, sist0: n(p.sist0)};
-  return {dag: Math.round(o.dag), lonn: tall(o.lonn) || 0, mat: tall(o.mat) || 0, snus: tall(o.snus) || 0, buf: tall(o.buf) || 0, mal: tall(o.mal) || 0, per,
+  const fast = tall(o.lonn) || 0, lonner = {}; for (const [k, b] of Object.entries(o.lonner || {})) if (DT.test(k) && tall(b)) lonner[k] = b;
+  // Før lå den faste lønna inni inn. Nå står den for seg.
+  for (const [k, p] of Object.entries(o.per || {})) if (DT.test(k) && p) per[k] = {ts: tall(p.ts), inn: n(p.inn) - (!p.ts && p.lonn === undefined ? fast : 0), lonn: p.lonn === undefined ? (p.ts || p.ny ? null : fast) : tall(p.lonn), gk: n(p.gk), gkb: !!p.gkb, kr0: n(p.kr0), flytt: n(p.flytt), px: liste(p.px).map(String), sk: p.sk > 0 ? Number(p.sk) || 1 : 1, ny: !!p.ny, pk: DT.test(p.pk) ? p.pk : null, sist0: n(p.sist0)};
+  const u = o.unntak && o.unntak.d >= 1 && o.unntak.d <= 31 ? {d: Math.round(o.unntak.d), m: liste(o.unntak.m).filter(m => m >= 1 && m <= 12)} : o.unntak === undefined ? undefined : null;
+  return {dag: Math.round(o.dag), unntak: u, helg: o.helg === undefined ? undefined : !!o.helg, lonn: fast, lonner, mat: tall(o.mat) || 0, snus: tall(o.snus) || 0, buf: tall(o.buf) || 0, mal: tall(o.mal) || 0, per,
     faste: liste(o.faste).filter(f => f && f.id && f.n && tall(f.b)).map(f => ({id: String(f.id), n: String(f.n), b: f.b, f: [1, 3, 12].includes(f.f) ? f.f : 1, d: Math.max(1, Math.min(31, Math.round(f.d) || 1)), m: Math.max(1, Math.min(12, Math.round(f.m) || 1)), t: f.t === 'Regning' ? 'Regning' : 'Abonnement', k: !!f.k, bet: liste(f.bet).map(String)}))};
 }
 let S; try { S = rens(JSON.parse(les(LAGER))); } catch {} S ||= {v: 1, ferdig: true, show: true, lapp: 0, reg: [], list: [], kv: [], kopiT: null, oko: null};
@@ -382,22 +385,29 @@ let off = 0, dag = null;
 const natt = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()), fraIso = t => { const [a, b, c] = t.split('-').map(Number); return new Date(a, b - 1, c); };
 const plussD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), mellom = (a, b) => Math.round((b - a) / DAG);
 const paa = (y, m, d) => new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate()));      // den 31. blir siste dag i korte måneder
-const ldag = () => S.oko?.dag || 1, flyttP = (a, n) => paa(a.getFullYear(), a.getMonth() + n, ldag());
-const startP = d => { const a = paa(d.getFullYear(), d.getMonth(), ldag()); return a > d ? paa(d.getFullYear(), d.getMonth() - 1, ldag()) : a; };
-const offFor = t => { const a = startP(natt(new Date())), b = startP(fraIso(t)); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); };
+// Lønningsdagen i en måned: den vanlige, eller unntaket for f.eks. juni, juli og desember. Helg flyttes til fredagen før.
+function lonnsdag(y, m) {
+  const O = S.oko, n = new Date(y, m, 1), u = O?.unntak, d = paa(n.getFullYear(), n.getMonth(), u?.d && u.m.includes(n.getMonth() + 1) ? u.d : O?.dag || 1);
+  return O?.helg ? plussD(d, -[2, 0, 0, 0, 0, 0, 1][d.getDay()]) : d;
+}
+// Hvilken måneds lønn en periode starter med. Lønn den 1. kan komme i måneden før når det er helg.
+const lmnd = a => +lonnsdag(a.getFullYear(), a.getMonth() + 1) === +a ? a.getMonth() + 1 : a.getMonth();
+const flyttP = (a, n) => lonnsdag(a.getFullYear(), lmnd(a) + n);
+const startP = d => [1, 0, -1].map(n => lonnsdag(d.getFullYear(), d.getMonth() + n)).find(a => a <= d);
+const offFor = t => { const a = startP(natt(new Date())), b = startP(fraIso(t)); return (b.getFullYear() - a.getFullYear()) * 12 + lmnd(b) - lmnd(a); };
 const kortD = d => d.toLocaleDateString('nb-NO', {day: 'numeric', month: 'short'}), langD = d => d.toLocaleDateString('nb-NO', {day: 'numeric', month: 'long'});
 const dnavn = t => { const [a, b, c] = t.split('-').map(Number); return new Date(a, b - 1, c).toLocaleDateString('nb-NO', {weekday: 'long', day: 'numeric', month: 'long'}); };
 $('mf').onclick = () => { off--; dag = null; forbruk(); }; $('mn').onclick = () => { off++; dag = null; forbruk(); };
 function forbruk() {
   const a = flyttP(startP(natt(new Date())), off), b = flyttP(a, 1), c = flyttP(a, -1), i = (x, y) => S.kv.filter(k => k.t >= iso(x) && k.t < iso(y)), alle = i(a, b), f = i(c, a), sum = a => a.reduce((s, k) => s + ksum(k), 0);
-  $('mnavn').textContent = ldag() === 1 ? a.toLocaleDateString('nb-NO', {month: 'long', year: 'numeric'}) : `${kortD(a)} – ${kortD(plussD(b, -1))}`; $('msum').textContent = hele(sum(alle)) + ' kr';
+  $('mnavn').textContent = a.getDate() === 1 && b.getDate() === 1 ? a.toLocaleDateString('nb-NO', {month: 'long', year: 'numeric'}) : `${kortD(a)} – ${kortD(plussD(b, -1))}`; $('msum').textContent = hele(sum(alle)) + ' kr';
   $('minfo').textContent = `${alle.length} kjøp` + (f.length ? `. Forrige periode: ${hele(sum(f))} kr` : '');
   // kalender
   const pd = {}; for (const k of alle) pd[k.t] = (pd[k.t] || 0) + ksum(k);
   const mx = Math.max(1, ...Object.values(pd)), idag = iso(new Date());
   $('kal').innerHTML = ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'].map(d => `<small>${d}</small>`).join('') + '<span></span>'.repeat((a.getDay() + 6) % 7) + Array.from({length: mellom(a, b)}, (_, n) => {
     const d = plussD(a, n), t = iso(d), v = pd[t];
-    return `<button data-dag="${t}" aria-pressed="${t === dag}" aria-label="${dnavn(t)}${v == null ? ', ingen kjøp' : ', ' + hele(v) + ' kroner'}" class="${t === idag ? 'idag' : ''}"${v == null ? '' : ` style="background:color-mix(in srgb,var(--tag) ${Math.round(25 + 75 * Math.max(0, v) / mx)}%,var(--bg));${v / mx > .35 ? 'color:var(--tagink)' : ''}"`}><span>${ldag() > 1 && (!n || d.getDate() === 1) ? kortD(d) : d.getDate()}</span><b>${v == null ? '' : hele(v)}</b></button>`;
+    return `<button data-dag="${t}" aria-pressed="${t === dag}" aria-label="${dnavn(t)}${v == null ? ', ingen kjøp' : ', ' + hele(v) + ' kroner'}" class="${t === idag ? 'idag' : ''}"${v == null ? '' : ` style="background:color-mix(in srgb,var(--tag) ${Math.round(25 + 75 * Math.max(0, v) / mx)}%,var(--bg));${v / mx > .35 ? 'color:var(--tagink)' : ''}"`}><span>${a.getDate() > 1 && (!n || d.getDate() === 1) ? kortD(d) : d.getDate()}</span><b>${v == null ? '' : hele(v)}</b></button>`;
   }).join('');
   // hva pengene gikk til
   const vis = dag ? alle.filter(k => k.t === dag) : alle, kat = {}, legg = (g, n, q, s) => { const c = kat[g] ||= {s: 0, v: new Map()}, key = n.toLowerCase(), x = c.v.get(key) || {n, q: 0, s: 0}; x.q += q; x.s += s; c.s += s; c.v.set(key, x); };
@@ -428,7 +438,8 @@ function forfall(f, a, b) {
 }
 /* Regnestykket for én periode. To måter å starte på:
    - ts satt: inn er det som sto på kontoen da du oppdaterte saldoen. Bare det som skjer etterpå trekkes fra.
-   - ts tom:  perioden startet av seg selv. inn er lønn pluss det som var igjen fra forrige.
+   - ts tom:  perioden startet av seg selv. inn er det som var igjen fra forrige, og lonn det du fikk utbetalt.
+              Til du har lagt inn lønna, brukes et forsiktig anslag.
    gk er kreditt fra forrige periode, kr0 er kreditt som var brukt da saldoen ble satt. */
 function beregn(key) {
   const O = S.oko, P = O.per[key], a = fraIso(key), b = flyttP(a, 1), i = natt(new Date()), st = P.ts ? natt(new Date(P.ts)) : a;
@@ -436,36 +447,40 @@ function beregn(key) {
   // kjøp du førte i forrige periode etter at den var slutt
   const sen = P.pk && !P.ts ? iP(fraIso(P.pk), a).filter(k => laget(k) >= P.sist0) : [], gk = P.gk + summ(sen.filter(k => k.m === 'kreditt'), ksum);
   const regninger = O.faste.flatMap(f => forfall(f, st, b)).filter(x => !P.px.includes(x.f.id + '|' + x.t)).sort((x, y) => x.d - y.d);
-  const igjen = P.inn - gk - P.flytt - summ(regninger, x => x.f.b) - summ(ko, ksum) - summ(sen.filter(k => k.m !== 'kreditt'), ksum);
+  const igjen = P.inn + (P.ts ? 0 : P.lonn ?? vanlig()) - gk - P.flytt - summ(regninger, x => x.f.b) - summ(ko, ksum) - summ(sen.filter(k => k.m !== 'kreditt'), ksum);
   const man = plussD(i, -((i.getDay() + 6) % 7)), dag0 = man < a ? a : man, son = plussD(man, 6), slutt = plussD(b, -1), sist = son > slutt ? slutt : son;
   const uke = summ(alle.filter(k => k.t >= iso(dag0) && k.t <= iso(sist)), k => deling(k).mat), ukepott = O.mat * (mellom(dag0, sist) + 1) / 7;
-  const matIgjen = Math.max(0, ukepott - uke) + Math.max(0, mellom(sist, slutt)) * O.mat / 7, snusBrukt = summ(alle, k => deling(k).snus), sn = O.snus - snusBrukt;
+  const matIgjen = Math.max(0, ukepott - uke) + Math.max(0, mellom(sist, slutt)) * O.mat / 7, snusBrukt = summ(alle, k => deling(k).snus), snusPott = Math.round(O.snus * P.sk / 10) * 10, sn = snusPott - snusBrukt;
   const mat = Math.min(Math.max(0, igjen), matIgjen), snr = Math.max(0, Math.min(igjen - mat, sn)), fritt = igjen - mat - snr, dager = Math.max(1, mellom(i, b)), gaatt = mellom(st, i) + 1;
   const ute = regninger.filter(x => !x.bet && x.d >= i);
-  return {key, P, a, b, i, alle, igjen, gk, regninger, ute, uke, ukepott, sist, sn, snusBrukt, mat, snr, fritt, mangler: Math.max(0, matIgjen + Math.max(0, sn) - Math.max(0, igjen)), dager, gaatt, tempo: summ(ko, k => deling(k).fritt) / gaatt, kred: P.kr0 + summ(nye.filter(k => k.m === 'kreditt'), ksum), saldo: igjen + summ(ute, x => x.f.b) + (P.gkb ? 0 : gk)};
+  return {key, P, a, b, i, alle, igjen, gk, regninger, ute, uke, ukepott, sist, sn, snusBrukt, snusPott, lengde: mellom(a, b), mat, snr, fritt, mangler: Math.max(0, matIgjen + Math.max(0, sn) - Math.max(0, igjen)), dager, gaatt, tempo: summ(ko, k => deling(k).fritt) / gaatt, kred: P.kr0 + summ(nye.filter(k => k.m === 'kreditt'), ksum), saldo: igjen + summ(ute, x => x.f.b) + (P.gkb ? 0 : gk)};
 }
 // Finner gjeldende periode, og starter nye når lønningsdagen er passert
 function regn() {
   const O = S.oko, naa = iso(startP(natt(new Date()))); let sist = Object.keys(O.per).filter(k => k <= naa).sort().at(-1);
-  if (!sist) O.per[sist = naa] = nyP({inn: O.lonn, ny: true});
+  if (!sist) O.per[sist = naa] = nyP({ny: true});
   while (sist < naa) {
     const r = beregn(sist), n = iso(flyttP(fraIso(sist), 1)); if (n <= sist) break;
-    O.per[n] = nyP({inn: O.lonn + r.igjen, gk: r.kred, pk: sist, sist0: Date.now(), ny: true}); sist = n;
+    O.per[n] = nyP({sk: skala(n), inn: r.igjen, gk: r.kred, pk: sist, sist0: Date.now(), ny: true}); sist = n;
   }
   return beregn(sist);
 }
-const nyP = o => ({ts: null, inn: 0, gk: 0, gkb: false, kr0: 0, flytt: 0, px: [], ny: false, pk: null, sist0: 0, ...o});
+// Vanlig lønn: den laveste av de siste tre, så en bonus ikke gir falske forventninger
+function vanlig() { const O = S.oko, l = Object.keys(O.lonner).sort().slice(-3).map(k => O.lonner[k]); if (l.length < 3 && O.lonn) l.push(O.lonn); return l.length ? Math.min(...l) : 0; }
+// Lange og korte perioder får snuspott etter lengden. Mat regnes per uke og ordner seg selv.
+const skala = key => { const a = fraIso(key), n = mellom(a, flyttP(a, 1)); return n > 35 || n < 25 ? n / 30 : 1; };
+const nyP = o => ({sk: 1, ts: null, lonn: null, inn: 0, gk: 0, gkb: false, kr0: 0, flytt: 0, px: [], ny: false, pk: null, sist0: 0, ...o});
 // Nullstiller regnestykket til det som faktisk står på kontoen
 function settSaldo(inn, kr0, r) {
   const naa = iso(startP(natt(new Date()))), i = natt(new Date());
-  S.oko.per = {[naa]: nyP({ts: Date.now(), inn, kr0, gk: r && !r.P.gkb ? r.gk : 0, px: S.oko.faste.flatMap(f => forfall(f, i, plussD(i, 40))).filter(x => x.bet).map(x => x.f.id + '|' + x.t)})};
+  S.oko.per = {[naa]: nyP({ts: Date.now(), sk: r ? r.P.sk : 1, inn, kr0, gk: r && !r.P.gkb ? r.gk : 0, px: S.oko.faste.flatMap(f => forfall(f, i, plussD(i, 62))).filter(x => x.bet).map(x => x.f.id + '|' + x.t)})};
 }
 
 function hjem() {
   const O = S.oko; $('fordelt').hidden = !O;
   if (!O) {
     $('igjen').textContent = 'Kom i gang'; $('til').textContent = 'Se hva du har igjen til neste lønning';
-    $('hj').innerHTML = `<div class="kort"><b>Fyll inn lønningsdag, lønn og saldo</b><p>Så regner appen ut hva du har igjen, og hva du kan bruke per dag. Legg etterpå inn regninger og abonnementer under Faste.</p><div class="btns"><button class="main" data-v="set">Sett opp økonomien</button></div></div><div class="to" style="margin-top:14px"><button class="ghost" data-kjop>Legg inn kjøp</button><button class="ghost" data-v="list">Handleliste</button></div>`; return;
+    $('hj').innerHTML = `<div class="kort"><b>Fyll inn lønningsdag og saldo</b><p>Så regner appen ut hva du har igjen, og hva du kan bruke per dag. Legg etterpå inn regninger og abonnementer under Faste.</p><div class="btns"><button class="main" data-v="set">Sett opp økonomien</button></div></div><div class="to" style="margin-top:14px"><button class="ghost" data-kjop>Legg inn kjøp</button><button class="ghost" data-v="list">Handleliste</button></div>`; return;
   }
   const r = regn(), t = Math.max(1, r.igjen), uv = Math.min(r.ukepott - r.uke, r.mat), tom = r.tempo > 0 ? r.fritt / r.tempo : 1e9;
   $('igjen').textContent = kk(r.igjen); $('til').textContent = `${r.dager} ${r.dager === 1 ? 'dag' : 'dager'} til ${langD(r.b)}. ${O.faste.length ? 'Alt fast er trukket fra.' : 'Faste utgifter er ikke lagt inn ennå.'}`;
@@ -473,16 +488,15 @@ function hjem() {
   $('lbl').innerHTML = [O.mat && [r.mat, 'til mat'], O.snus && [r.snr, 'til snus'], [r.fritt, r.fritt > 0 ? `fritt, ${kk(r.fritt / r.dager)} per dag` : 'fritt']].filter(Boolean).map(([n, l]) => `<span><b>${kk(n)}</b><small>${l}</small></span>`).join('');
   const kort = (o, kl = '') => `<div class="kort ${kl}">${o}</div>`, topp = (a, b) => `<div class="row"><b>${a}</b><b class="num">${b}</b></div>`, strek = (n, av, st = '') => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, n / Math.max(1, av) * 100))}%${st}"></i></div>`;
   let h = '<div class="to" style="margin-top:16px"><button class="main stor" data-kjop>Legg inn kjøp</button><button class="ghost stor" data-v="list">Handleliste</button></div>';
+  if (O.unntak === undefined) h += kort('<b>Sjekk lønningsdatoene dine</b><p>Nå kan noen måneder ha en annen lønningsdag. Se over forslaget og trykk Lagre.</p><div class="btns"><button class="main" data-v="set">Til oppsett</button></div>', 'adv');
   if (r.P.ny) {
-    const f = r.P.pk ? S.kv.filter(k => k.t >= r.P.pk && k.t < r.key) : [], kat = {}; for (const k of f) for (const x of k.v) kat[x.g] = (kat[x.g] || 0) + linjesum(x);
-    const st = Object.entries(kat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, n]) => `${g} ${kk(n)}`);
-    h += kort(`<b>Ny lønningsperiode</b><p>Appen regner med ${kk(O.lonn)} i lønn${r.gk ? `, og trekker fra ${kk(r.gk)} i kreditt` : ''}. Stemmer det med banken?</p>${f.length ? `<p style="margin-top:8px">Forrige periode brukte du ${kk(summ(f, ksum))}${st.length ? '. Mest på: ' + st.join(', ') : ''}.</p>` : ''}<div class="btns"><button class="main" data-ny>Det stemmer</button><button class="ghost" data-saldo>Rett saldo</button></div>`, 'adv');
+    h += kort(`<b>Har lønna kommet?</b><p>${vanlig() ? `Tallet over er et anslag med ${kk(vanlig())} i lønn. ` : 'Tallet over er uten lønn. '}Legg inn det du fikk, så blir det riktig.</p>${langPer(r)}${sistePer(r)}<div class="btns"><button class="main" data-lonn>Legg inn lønna</button></div>`, 'adv');
   } else if (r.igjen < 0) h += kort(`<b>Du er ${kk(-r.igjen)} på minus.</b><p>${O.buf ? `Bufferen har ${kk(O.buf)}. Bruk den før kreditten.` : 'Se om noe kan vente til etter lønning.'}</p>`, 'adv');
   else if (r.mangler >= 1) h += kort(`<b>Det mangler ${kk(r.mangler)} for å dekke ${O.mat && O.snus ? 'mat og snus' : O.mat ? 'maten' : 'snusen'} fram til lønning.</b><p>Det frie beløpet er brukt opp. ${O.mat && O.snus ? 'Maten dekkes først, så snusen får det som er igjen.' : ''}${O.buf ? ` Bufferen har ${kk(O.buf)}.` : ''}</p>`, 'adv');
   else if (r.gaatt >= 3) h += tom < r.dager ? kort(`<b>Med dette tempoet er det tomt ${Math.ceil(r.dager - tom)} ${Math.ceil(r.dager - tom) === 1 ? 'dag' : 'dager'} før lønning.</b><p>Holder du deg under ${kk(Math.max(0, r.fritt / r.dager))} per dag, går det i hop.</p>`, 'adv') : kort(`<b>Du ligger godt an.</b><p>Med dette tempoet har du ca. ${kk(r.fritt - r.tempo * r.dager)} igjen på lønningsdagen.</p>`, 'ok');
   if (O.mat) h += kort(topp('Mat denne uka', uv >= 0 ? kk(uv) + ' igjen' : kk(-uv) + ' over') + strek(r.uke, r.ukepott) + `<small>Brukt ${kk(r.uke)} av ${kk(r.ukepott)} fram til ${langD(r.sist)}${r.ukepott - r.uke > r.mat + .5 ? `. Budsjettet har ${kk(r.ukepott - r.uke)} igjen, men pengene rekker ikke` : ''}</small>`);
-  if (O.snus) h += kort(topp('Snuskonto', r.sn >= 0 ? kk(r.snr) + ' igjen' : kk(-r.sn) + ' over') + strek(O.snus - r.snr, O.snus, ';background:#3fb0a5') + `<small>Brukt ${kk(r.snusBrukt)} av ${kk(O.snus)} fram til lønning${r.sn > r.snr + .5 ? `. ${kk(r.sn - r.snr)} av potten mangler dekning` : ''}</small>`);
-  h += kort(topp('Brukt av neste lønning', kk(r.kred)) + `<p>${r.kred > 0 ? `Neste periode starter med ${kk(O.lonn - r.kred)} i stedet for ${kk(O.lonn)}.` : 'Ingenting på kreditt. Hele neste lønning er din.'}</p>`, r.kred > 0 ? 'adv' : 'ok');
+  if (O.snus) h += kort(topp('Snuskonto', r.sn >= 0 ? kk(r.snr) + ' igjen' : kk(-r.sn) + ' over') + strek(r.snusPott - r.snr, r.snusPott, ';background:#3fb0a5') + `<small>Brukt ${kk(r.snusBrukt)} av ${kk(r.snusPott)} fram til lønning${r.sn > r.snr + .5 ? `. ${kk(r.sn - r.snr)} av potten mangler dekning` : ''}</small>`);
+  h += kort(topp('Brukt av neste lønning', kk(r.kred)) + `<p>${r.kred > 0 ? vanlig() ? `Med vanlig lønn starter neste periode med ${kk(vanlig() - r.kred)} i stedet for ${kk(vanlig())}.` : 'Dette trekkes fra når lønna kommer.' : 'Ingenting på kreditt. Hele neste lønning er din.'}</p>`, r.kred > 0 ? 'adv' : 'ok');
   h += kort(topp('Buffer', kk(O.buf)) + (O.mal ? strek(O.buf, O.mal) : '') + `<div class="row"><small>${O.mal ? 'Mål ' + kk(O.mal) : 'Sett et mål under Oppsett'}</small><button class="ghost" data-buf>Sett av eller bruk</button></div>`);
   const ute = [...(r.gk > 0 && !r.P.gkb ? [`<li><button class="chk" data-gk aria-pressed="false" aria-label="Betalt: Kredittregning"><i></i></button><span class="info"><b>Kredittregning</b><small>fra forrige periode</small></span><span class="num">${kk(r.gk)}</span></li>`] : []), ...r.ute.map(({f, d, t}) => `<li><button class="chk" data-bet="${esc(f.id)}|${t}" aria-pressed="false" aria-label="Betalt: ${esc(f.n)}"><i></i></button><span class="info"><b>${esc(f.n)}</b><small>${langD(d)}</small></span><span class="num">${kk(f.b)}</span></li>`)];
   h += `<h2 class="sec">Kommer før lønning</h2><ul>${ute.join('') || `<li class="empty">${O.faste.length ? 'Alt er betalt.' : 'Legg inn regninger og abonnementer under Faste.'}</li>`}</ul>`;
@@ -491,6 +505,15 @@ function hjem() {
   h += kort(`<div class="row"><span><b>Stemmer det med banken?</b><br><small>Appen tror det står ${kk(r.saldo)} på kontoen.</small></span><button class="ghost" data-saldo>Oppdater</button></div>`);
   if (S.kv.length >= 5 && Date.now() - (S.kopiT || 0) > 30 * DAG) h += kort(`<div class="row"><span><b>Ta en sikkerhetskopi</b><br><small>${S.kopiT ? 'Det er over en måned siden sist.' : 'Alt ligger bare på denne telefonen.'}</small></span><button class="ghost" data-kopi>Lagre kopi</button></div>`, 'adv');
   $('hj').innerHTML = h;
+}
+
+const langPer = r => r.lengde > 35 ? `<p style="margin-top:8px"><b>Lang periode:</b> Denne lønna skal vare i ${r.lengde} dager, til ${langD(r.b)}.</p>` : r.lengde < 25 ? `<p style="margin-top:8px">Kort periode: Neste lønn kommer alt ${langD(r.b)}.</p>` : '';
+// Kort oppsummering av forrige periode
+function sistePer(r) {
+  const f = r.P.pk ? S.kv.filter(k => k.t >= r.P.pk && k.t < r.key) : [], kat = {}; if (!f.length) return '';
+  for (const k of f) for (const x of k.v) kat[x.g] = (kat[x.g] || 0) + linjesum(x);
+  const st = Object.entries(kat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, n]) => `${g} ${kk(n)}`);
+  return `<p style="margin-top:8px">Forrige periode brukte du ${kk(summ(f, ksum))}${st.length ? '. Mest på: ' + st.join(', ') : ''}.</p>`;
 }
 
 function faste() {
@@ -540,6 +563,16 @@ $('fxf').onsubmit = e => {
 };
 $('f-s').onclick = () => { const o = kopi(); S.oko.faste = S.oko.faste.filter(f => f.id !== fcur.id); $('fx').close(); draw(); toast(fcur.n + ' er slettet', o); };
 
+// Lønn: appen spør når en ny periode har startet
+function visLonn() {
+  const r = regn(), n = num($('l-b').value), v = vanlig();
+  $('l-i').innerHTML = n ? `Da har du ${kk(r.igjen - (r.P.lonn ?? v) + n)} igjen til ${langD(r.b)}, når alt fast er trukket fra.${r.P.lonn == null && v && n - v >= 500 ? ` Det er ${kk(n - v)} mer enn vanlig. Kanskje noe av det kan gå i bufferen?` : ''}` : '';
+}
+function aapneLonn() { const r = regn(); $('l-s').innerHTML = langPer(r) + (r.P.lonn == null ? sistePer(r) : ''); $('l-b').value = r.P.lonn == null ? '' : krk(r.P.lonn); $('l-x').textContent = r.P.lonn == null ? 'Ikke kommet ennå' : 'Avbryt'; visLonn(); $('lo').showModal(); $('l-b').focus(); }
+const sporLonn = () => { if (S.oko && !document.querySelector('dialog[open]') && regn().P.ny) aapneLonn(); };
+$('l-b').oninput = visLonn;
+$('lof').onsubmit = e => { e.preventDefault(); const n = num($('l-b').value); if (!n) return $('l-b').focus(); const o = kopi(), r = regn(); r.P.lonn = n; r.P.ny = false; S.oko.lonner[r.key] = n; $('lo').close(); view = 'hjem'; draw(); toast('Lønn på ' + kk(n) + ' lagt inn', o); };
+
 // Buffer og saldo
 function buffer(s) { const n = num($('b-b').value); if (!n) return $('b-b').focus(); const o = kopi(), x = s > 0 ? n : Math.min(n, S.oko.buf); S.oko.buf += s * x; regn().P.flytt += s * x; $('bu').close(); draw(); toast(kk(x) + (s > 0 ? ' satt av' : ' tatt fra bufferen'), o); }
 $('buf').onsubmit = e => { e.preventDefault(); buffer(1); }; $('b-ta').onclick = () => buffer(-1);
@@ -552,23 +585,28 @@ function okoKlikk(D) {
   if (D.k) { const f = S.oko.faste.find(f => f.id === D.k); f.k = !f.k; draw(); }
   if (D.bet) { const o = kopi(), n = D.bet.lastIndexOf('|'), f = S.oko.faste.find(f => f.id === D.bet.slice(0, n)); f.bet = [...f.bet, D.bet.slice(n + 1)].slice(-6); draw(); toast(f.n + ' er betalt', o); }
   if ('gk' in D) { const o = kopi(); regn().P.gkb = true; draw(); toast('Kredittregningen er betalt', o); }
-  if ('ny' in D) { regn().P.ny = false; draw(); } if ('buf' in D) { $('b-b').value = ''; $('bu').showModal(); $('b-b').focus(); } if ('kopi' in D) $('eksport').click();
+  if ('lonn' in D) aapneLonn(); if (D.um) { const m = Number(D.um); umnd = umnd.includes(m) ? umnd.filter(x => x !== m) : [...umnd, m]; visUnntak(); } if ('buf' in D) { $('b-b').value = ''; $('bu').showModal(); $('b-b').focus(); } if ('kopi' in D) $('eksport').click();
   if ('saldo' in D && S.oko) { const r = regn(); $('s-i').innerHTML = `<small>Appen tror det står ${kk(r.saldo)}. Skriv inn det banken viser, så regner den videre derfra. Alle kjøp til nå regnes som trukket.</small>`; $('s-b').value = ''; $('s-k').value = r.kred ? krk(Math.round(r.kred * 100) / 100) : ''; $('sa').showModal(); $('s-b').focus(); }
 }
 
 // Oppsett av økonomien
-const OF = ['dag', 'lonn', 'mat', 'snus', 'buf', 'mal'];
-function fyllOppsett() { const O = S.oko; for (const k of OF) $('o-' + k).value = O?.[k] ? krk(O[k]) : ''; $('o-start').hidden = !!O; $('o-sal').hidden = !O; }
+const OF = ['dag', 'mat', 'snus', 'buf', 'mal'];
+let umnd = [];
+const visUnntak = () => $('o-um').innerHTML = Array.from({length: 12}, (_, i) => `<button type="button" class="ghost" data-um="${i + 1}" aria-pressed="${umnd.includes(i + 1)}">${new Date(2026, i, 1).toLocaleDateString('nb-NO', {month: 'short'}).replace('.', '')}</button>`).join('');
+function fyllOppsett() { const O = S.oko, u = O?.unntak === undefined ? {d: 10, m: [6, 7, 12]} : O.unntak; umnd = [...(u?.m || [])]; $('o-ud').value = u?.d || ''; $('o-helg').checked = O?.helg ?? true; visUnntak(); for (const k of OF) $('o-' + k).value = O?.[k] ? krk(O[k]) : ''; $('o-start').hidden = !!O; $('o-sal').hidden = !O;
+  const l = O ? Object.keys(O.lonner).sort().reverse().slice(0, 6) : [], r = O && regn(); $('o-lb').hidden = !O;
+  $('o-ll').innerHTML = l.map(k => `<li><span class="info">${langD(fraIso(k))}</span><span class="num">${kk(O.lonner[k])}</span></li>`).join('') || '<li><small>Appen spør hva du fikk utbetalt når lønningsdagen kommer.</small></li>'; $('o-lr').hidden = !r || !!r.P.ts; $('o-lr').textContent = r?.P.lonn == null ? 'Legg inn lønna' : 'Rett siste lønn';
+}
 $('of').onsubmit = e => {
-  e.preventDefault(); const d = parseInt($('o-dag').value, 10), l = num($('o-lonn').value), sa = numS($('o-saldo').value);
-  if (!(d >= 1 && d <= 31)) return $('o-dag').focus(); if (!l) return $('o-lonn').focus(); if (!S.oko && sa == null) return $('o-saldo').focus();
-  const o = kopi(), ny = !S.oko, r = ny ? null : regn(), v = {dag: d, lonn: l}; for (const k of OF.slice(2)) v[k] = num($('o-' + k).value) || 0;
-  if (ny) { S.oko = {...v, faste: [], per: {}}; settSaldo(sa, num($('o-kr0').value) || 0, null); }
-  else { const byttet = d !== S.oko.dag; Object.assign(S.oko, v); if (byttet) settSaldo(r.saldo, r.kred, r); }
+  e.preventDefault(); const d = parseInt($('o-dag').value, 10), sa = numS($('o-saldo').value);
+  if (!(d >= 1 && d <= 31)) return $('o-dag').focus(); if (!S.oko && sa == null) return $('o-saldo').focus();
+  const o = kopi(), ny = !S.oko, r = ny ? null : regn(), ud = parseInt($('o-ud').value, 10), v = {dag: d, unntak: ud >= 1 && ud <= 31 && umnd.length ? {d: ud, m: umnd} : null, helg: $('o-helg').checked}; for (const k of OF.slice(1)) v[k] = num($('o-' + k).value) || 0;
+  if (ny) { S.oko = {...v, lonn: 0, lonner: {}, faste: [], per: {}}; settSaldo(sa, num($('o-kr0').value) || 0, null); }
+  else { Object.assign(S.oko, v); if (iso(startP(natt(new Date()))) !== r.key) settSaldo(r.saldo, r.kred, r); }
   document.activeElement?.blur(); off = 0; dag = null; view = ny ? 'fa' : 'hjem'; draw(); document.querySelector('main').scrollTop = 0; toast(ny ? 'Lagret. Legg inn det faste, så blir tallet riktig' : 'Lagret', o);
 };
 // Ny dag eller ny periode når appen hentes fram igjen
-document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); sporLonn(); } });
 
 // ---------- Innstillinger ----------
 $('nform').onsubmit = e => {
@@ -597,6 +635,6 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!document.act
 // Låser til høykant der telefonen tillater det
 try { screen.orientation?.lock?.('portrait')?.catch(() => {}); } catch {}
 
-draw();
+draw(); sporLonn();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
