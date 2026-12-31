@@ -10,8 +10,8 @@ const liste = x => x == null ? [] : Array.isArray(x) ? x : [x];
 const DAG = 864e5;
 
 // ---------- Kategorier (rekkefølgen styrer lista) og ikoner ----------
-const CC = {'Frukt og grønt': '#d9a514', 'Brød': '#b97a45', 'Meieri og ost': '#5fa8dc', 'Kjøtt og fisk': '#e0705f', 'Tørrvarer': '#c79a2e', 'Frys': '#58b7cf', 'Drikke': '#e08a2e', 'Snacks': '#9a62b8', 'Husholdning': '#69b34c', 'Hygiene': '#3fb0a5', 'Fastfood': '#d8402f', 'Tobakk og snus': '#6d7480', 'Dagligvarer': '#5fa8dc', 'Transport': '#c9722b', 'Klær': '#8a6fd1', 'Moro': '#d1569a', 'Hjem': '#4f9a63', 'Annet': '#b08a9c'};
-const KN = {carton: 'Kartong', bag: 'Pose', box: 'Eske', can: 'Boks', jar: 'Glass', bottle: 'Flaske', tube: 'Tube', fruit: 'Frukt', fish: 'Fisk', roll: 'Rull', burger: 'Burger', snus: 'Snusboks', q: 'Annet'};
+const CC = {'Frukt og grønt': '#d9a514', 'Brød': '#b97a45', 'Meieri og ost': '#5fa8dc', 'Kjøtt og fisk': '#e0705f', 'Ferdigmat': '#b5543c', 'Tørrvarer': '#c79a2e', 'Frys': '#58b7cf', 'Drikke': '#e08a2e', 'Snacks': '#9a62b8', 'Husholdning': '#69b34c', 'Hygiene': '#3fb0a5', 'Fastfood': '#d8402f', 'Tobakk og snus': '#6d7480', 'Dagligvarer': '#5fa8dc', 'Transport': '#c9722b', 'Klær': '#8a6fd1', 'Moro': '#d1569a', 'Hjem': '#4f9a63', 'Annet': '#b08a9c'};
+const KN = {carton: 'Kartong', bag: 'Pose', box: 'Eske', can: 'Boks', jar: 'Glass', bottle: 'Flaske', tube: 'Tube', fruit: 'Frukt', fish: 'Fisk', tray: 'Ferdigrett', roll: 'Rull', burger: 'Burger', snus: 'Snusboks', q: 'Annet'};
 const shape={carton:'<path d="M8 14 14 5h14l5 9v31H8z" fill="C"/><path d="M27 14h6v31h-6z" fill="#0002"/><path d="M14 2h14v4H14z" fill="C"/><path d="M12 22h12v11H12z" fill="#fff"/>',
 bag:'<path d="M9 8h22l3 37H6z" fill="C"/><path d="M8 3h24v6H8z" fill="C"/><path d="M8 8h24v2H8z" fill="#0003"/><path d="M13 20h14v13H13z" fill="#fff"/>',
 box:'<path d="M6 8h23v37H6z" fill="C"/><path d="m29 8 6-4v37l-6 4z" fill="C"/><path d="m29 8 6-4v37l-6 4z" fill="#0003"/><path d="m6 8 6-4h23l-6 4z" fill="#fff8"/><path d="M10 18h15v12H10z" fill="#fff"/>',
@@ -21,6 +21,7 @@ bottle:'<path d="M16 2h8v8h-8z" fill="#fff" stroke="#0003"/><path d="M14 10h12q6
 jar:'<path d="M9 5h22v7H9z" fill="#c9c9cf"/><path d="M10 12h20q4 3 4 8v25H6V20q0-5 4-8z" fill="C"/><path d="M6 23h28v13H6z" fill="#fff"/>',
 fruit:'<path d="M20 15q-6-5-12 0-6 7-1 19 6 12 13 8 7 4 13-8 5-12-1-19-6-5-12 0z" fill="C"/><path d="M20 15q0-6 3-10" fill="none" stroke="#7a4a2a" stroke-width="2.5"/><path d="M23 9q6-6 11-3-4 6-11 3z" fill="#5fa04a"/>',
 fish:'<path d="M3 25q12-15 25 0l9-8v16l-9-8q-13 15-25 0z" fill="C"/><circle cx="11" cy="23" r="2" fill="#fff"/>',
+tray:'<path d="M3 16h34l-4 24H7z" fill="C"/><path d="M1 13h38v5H1z" fill="C"/><path d="M1 17h38v1.5H1z" fill="#0003"/><path d="M9 23h22l-2 12H11z" fill="#fff"/><circle cx="16" cy="29" r="3" fill="#7a3d2a"/><circle cx="23" cy="30" r="3" fill="#5fa04a"/>',
 roll:'<path d="M5 12h30v28H5z" fill="C"/><ellipse cx="20" cy="12" rx="15" ry="6" fill="#fff" stroke="#0003"/><ellipse cx="20" cy="12" rx="5" ry="2" fill="#0005"/>',
 burger:'<path d="M5 22q0-13 15-13t15 13z" fill="C"/><path d="M4 23h32l-4 5-5-3-5 4-5-4-5 3-4-1z" fill="#5fa04a"/><path d="M5 28h30v5H5z" fill="#7a3d2a"/><path d="M5 34h30q0 7-6 7H11q-6 0-6-7z" fill="C"/>',
 snus:'<ellipse cx="20" cy="30" rx="16" ry="9" fill="C"/><path d="M4 23h32v7H4z" fill="C"/><ellipse cx="20" cy="23" rx="16" ry="9" fill="C" stroke="#fff" stroke-width="1.5"/><ellipse cx="20" cy="23" rx="9" ry="5" fill="#fff"/>',
@@ -31,10 +32,12 @@ const pic = r => r.k === 'img' && r.img ? `<img class="pic" src="${esc(r.img)}" 
 document.addEventListener('error', e => { if (e.target.matches?.('img.pic')) e.target.outerHTML = ikon('q', e.target.dataset.g); }, true);
 
 // Gjetter kategori ut fra ordene hos Kassalapp. Første treff vinner, så rekkefølgen betyr noe.
+const FERDIG = /fjordland|ferdigmat|ferdigrett|ferdigmiddag|ferdig middag|middagsrett/i;
 const ORD = [
   ['Tobakk og snus', /snus|tobakk|sigarett|nikotin/],
   ['Fastfood', /fast ?food|hurtigmat|gatekjøkken|kebab|mcdonald|burger king|big mac/],
   ['Frys', /frys|frossen|frosne|iskrem/],
+  ['Ferdigmat', FERDIG],
   ['Hygiene', /hygiene|tann|shampoo|sjampo|dusj|deodorant|hudpleie|hårpleie|bleie|personlig/],
   ['Husholdning', /hushold|rengjør|vaske|oppvask|papir|hus og hjem|såpe/],
   ['Snacks', /snack|sjokolade|godteri|chips|kjeks|nøtter|sukkertøy/],
@@ -46,7 +49,7 @@ const ORD = [
   ['Tørrvarer', /tørr|pasta|krydder|saus|hermeti|mel(?!\p{L})|ris(?!\p{L})|gryn|middag|baking/u]
 ];
 const gjett = (...tekster) => { for (const t of tekster) { const h = ORD.find(([, re]) => re.test(String(t).toLowerCase())); if (h) return h[0]; } return 'Annet'; };
-const IK = {'Frukt og grønt': 'fruit', 'Brød': 'bag', 'Meieri og ost': 'carton', 'Kjøtt og fisk': 'fish', 'Tørrvarer': 'box', 'Frys': 'box', 'Drikke': 'bottle', 'Snacks': 'bag', 'Husholdning': 'bottle', 'Hygiene': 'tube', 'Fastfood': 'burger', 'Tobakk og snus': 'snus', 'Dagligvarer': 'bag', 'Transport': 'q', 'Klær': 'bag', 'Moro': 'q', 'Hjem': 'box', 'Annet': 'q'};
+const IK = {'Frukt og grønt': 'fruit', 'Brød': 'bag', 'Meieri og ost': 'carton', 'Kjøtt og fisk': 'fish', 'Ferdigmat': 'tray', 'Tørrvarer': 'box', 'Frys': 'box', 'Drikke': 'bottle', 'Snacks': 'bag', 'Husholdning': 'bottle', 'Hygiene': 'tube', 'Fastfood': 'burger', 'Tobakk og snus': 'snus', 'Dagligvarer': 'bag', 'Transport': 'q', 'Klær': 'bag', 'Moro': 'q', 'Hjem': 'box', 'Annet': 'q'};
 
 // ---------- Lagring, alt ligger på telefonen ----------
 // vare:  {id, n: navn, g: kategori, k: ikon, img, own: din pris uten pant, pant: null = appen gjetter, est: anslag, d: dato for anslaget, at: sist hentet}
@@ -61,7 +64,12 @@ function rens(d) {      // gjør lagrede og importerte data trygge å bruke
   const ids = new Set(reg.map(r => r.id));
   const list = [...new Map(d.list.filter(e => e && ids.has(String(e.id))).map(e => [String(e.id), {id: String(e.id), q: Math.max(1, Math.round(e.q) || 1), d: !!e.d}])).values()];
   const kv = [...new Map(liste(d.kv).filter(k => k && k.id && /^\d{4}-\d\d-\d\d$/.test(k.t)).map(k => [String(k.id), {id: String(k.id), t: k.t, b: String(k.b || ''), sum: tall(k.sum), lapp: tall(k.lapp) || 0, m: k.m === 'kreditt' ? 'kreditt' : 'konto', v: liste(k.v).filter(x => x && x.n).map(x => ({id: x.id ? String(x.id) : null, n: String(x.n), g: CC[x.g] ? x.g : 'Annet', q: Math.max(1, Math.round(x.q) || 1), p: tall(x.p), pant: tall(x.pant) || 0}))}])).values()];
-  return {v: 1, show: d.show !== false, lapp: tall(d.lapp) || 0, reg, list, kv, kopiT: tall(d.kopiT), oko: rensOko(d.oko)};
+  // Engangsflytting da Ferdigmat ble egen kategori. Senere valg du gjør selv, røres ikke.
+  if (!d.ferdig) {
+    const flyttet = new Set(); for (const r of reg) if (r.g === 'Tørrvarer' && FERDIG.test(r.n)) { r.g = 'Ferdigmat'; if (r.k === 'box') r.k = 'tray'; flyttet.add(r.id); }
+    for (const k of kv) for (const x of k.v) if (x.g === 'Tørrvarer' && (flyttet.has(x.id) || FERDIG.test(x.n))) x.g = 'Ferdigmat';
+  }
+  return {v: 1, ferdig: true, show: d.show !== false, lapp: tall(d.lapp) || 0, reg, list, kv, kopiT: tall(d.kopiT), oko: rensOko(d.oko)};
 }
 // oko:   {dag: lønningsdag, lonn, mat: per uke, snus: per periode, buf, mal, faste, per}
 // faste: {id, n, b: beløp, f: 1/3/12 måneder mellom hver, d: dag, m: måned når f > 1, t: type, k: vurderes kuttet, bet: betalte forfall}
@@ -73,7 +81,7 @@ function rensOko(o) {
   return {dag: Math.round(o.dag), lonn: tall(o.lonn) || 0, mat: tall(o.mat) || 0, snus: tall(o.snus) || 0, buf: tall(o.buf) || 0, mal: tall(o.mal) || 0, per,
     faste: liste(o.faste).filter(f => f && f.id && f.n && tall(f.b)).map(f => ({id: String(f.id), n: String(f.n), b: f.b, f: [1, 3, 12].includes(f.f) ? f.f : 1, d: Math.max(1, Math.min(31, Math.round(f.d) || 1)), m: Math.max(1, Math.min(12, Math.round(f.m) || 1)), t: f.t === 'Regning' ? 'Regning' : 'Abonnement', k: !!f.k, bet: liste(f.bet).map(String)}))};
 }
-let S; try { S = rens(JSON.parse(les(LAGER))); } catch {} S ||= {v: 1, show: true, lapp: 0, reg: [], list: [], kv: [], kopiT: null, oko: null};
+let S; try { S = rens(JSON.parse(les(LAGER))); } catch {} S ||= {v: 1, ferdig: true, show: true, lapp: 0, reg: [], list: [], kv: [], kopiT: null, oko: null};
 let nokkel = les(NLAGER) || '', lagret = true;
 const save = () => { try { localStorage.setItem(LAGER, JSON.stringify(S)); lagret = true; } catch { if (lagret) toast('Telefonen fikk ikke lagret lista'); lagret = false; } };
 navigator.storage?.persist?.().catch(() => {});
@@ -248,7 +256,8 @@ async function hent(kode) {
     return {ukjent: navn};
   }
   const v = varer.find(x => x.image) || varer[0], img = /^https:/.test(v.image || '') ? v.image : null;
-  const g = gjett(varer.flatMap(x => liste(x.category).map(c => c.name)).join(' '), v.name);
+  let g = gjett(varer.flatMap(x => liste(x.category).map(c => c.name)).join(' '), v.name);
+  if (g !== 'Frys' && FERDIG.test(v.name + ' ' + (v.brand || ''))) g = 'Ferdigmat';
   return {vare: {id: kode, n: v.name, g, k: img ? 'img' : IK[g], img, own: null, ...anslag(varer), at: Date.now()}};
 }
 // Oppdaterer anslaget i bakgrunnen når det er over en uke gammelt
