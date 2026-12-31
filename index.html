@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Handlapp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <header><div class="w">
@@ -50,7 +50,7 @@
   </section>
 
   <section id="v-fa" hidden>
-    <div class="btns"><button class="main" id="nyf">Legg til abonnement eller regning</button></div><div id="fa"></div>
+    <div class="btns"><button class="main" id="nyf">Legg til abonnement eller fast regning</button></div><div id="fa"></div>
   </section>
 
   <section id="v-set" hidden>
@@ -125,14 +125,15 @@
 </form></dialog>
 
 <dialog id="kj" aria-labelledby="kjh"><form id="kjf">
-  <h2 id="kjh">Legg inn kjøp</h2>
+  <h2 id="kjh">Legg inn utgift</h2>
+  <div class="to seg" id="j-t" style="margin-top:14px"><button type="button" class="ghost" data-jt="kjop">Kjøp</button><button type="button" class="ghost" data-jt="reg">Regning</button></div>
   <label for="j-b">Beløp</label><input id="j-b" inputmode="decimal" autocomplete="off" placeholder="0">
-  <p class="lab">Hva gikk det til?</p><div class="sug seg" id="j-g"></div>
-  <div class="to"><div><label for="j-n">Hva kjøpte du?</label><input id="j-n" autocomplete="off" placeholder="Valgfritt"></div><div><label for="j-d">Dato</label><input id="j-d" type="date"></div></div>
-  <p class="lab">Betalt med</p><div class="to seg" data-seg="j"><button type="button" class="ghost" data-m="konto">Konto</button><button type="button" class="ghost" data-m="kreditt">Kreditt</button></div>
+  <div id="j-kb"><p class="lab">Hva gikk det til?</p><div class="sug seg" id="j-g"></div></div>
+  <div class="to"><div><label for="j-n" id="j-nl">Hva kjøpte du?</label><input id="j-n" autocomplete="off" placeholder="Valgfritt"></div><div><label for="j-d" id="j-dl">Dato</label><input id="j-d" type="date"></div></div>
+  <div id="j-mb"><p class="lab">Betalt med</p><div class="to seg" data-seg="j"><button type="button" class="ghost" data-m="konto">Konto</button><button type="button" class="ghost" data-m="kreditt">Kreditt</button></div></div>
   <p style="margin-top:8px"><small id="j-i"></small></p>
-  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" data-lukk>Avbryt</button></div>
-  <div class="btns"><button type="button" class="ghost" id="j-k">Flere varer? Før hele kvitteringen</button></div>
+  <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="j-s">Slett</button><button type="button" class="ghost" data-lukk>Avbryt</button></div>
+  <div class="btns"><button type="button" class="ghost" id="j-k">Flere varer? Før hele kvitteringen</button><button type="button" class="ghost" id="j-fast">Kommer den fast? Legg den under Faste</button></div>
 </form></dialog>
 
 <dialog id="fx" aria-labelledby="fxh"><form id="fxf">
@@ -173,7 +174,7 @@
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="lslett">Fjern</button><button type="button" class="ghost" id="lx">Avbryt</button></div>
 </form></dialog>
 
-<script src="leser.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="leser.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

@@ -72,7 +72,7 @@ function rens(d) {      // gjør lagrede og importerte data trygge å bruke
   return {v: 1, ferdig: true, show: d.show !== false, lapp: tall(d.lapp) || 0, reg, list, kv, kopiT: tall(d.kopiT), oko: rensOko(d.oko)};
 }
 // oko:   {dag: lønningsdag, lonner: {periode: faktisk lønn}, lonn: gammelt fast beløp, bare til anslag, mat: per uke, snus: per periode, buf, mal, faste, per}
-// faste: {id, n, b: beløp, f: 1/3/12 måneder mellom hver, d: dag, m: måned når f > 1, t: type, k: vurderes kuttet, bet: betalte forfall}
+// faste: {id, n, b: beløp, f: 1/3/12 måneder mellom hver, 0 for engangsregning med dato, d: dag, m: måned når f > 1, t: type, k: vurderes kuttet, bet: betalte forfall}
 // per:   ett regnestykke per lønningsperiode, med startdatoen som nøkkel. Forklart ved regn().
 function rensOko(o) {
   if (!o || !(o.dag >= 1 && o.dag <= 31)) return null;
@@ -82,7 +82,7 @@ function rensOko(o) {
   for (const [k, p] of Object.entries(o.per || {})) if (DT.test(k) && p) per[k] = {ts: tall(p.ts), inn: n(p.inn) - (!p.ts && p.lonn === undefined ? fast : 0), lonn: p.lonn === undefined ? (p.ts || p.ny ? null : fast) : tall(p.lonn), gk: n(p.gk), gkb: !!p.gkb, kr0: n(p.kr0), flytt: n(p.flytt), px: liste(p.px).map(String), sk: p.sk > 0 ? Number(p.sk) || 1 : 1, ny: !!p.ny, pk: DT.test(p.pk) ? p.pk : null, sist0: n(p.sist0)};
   const u = o.unntak && o.unntak.d >= 1 && o.unntak.d <= 31 ? {d: Math.round(o.unntak.d), m: liste(o.unntak.m).filter(m => m >= 1 && m <= 12)} : o.unntak === undefined ? undefined : null;
   return {dag: Math.round(o.dag), unntak: u, helg: o.helg === undefined ? undefined : !!o.helg, lonn: fast, lonner, mat: tall(o.mat) || 0, snus: tall(o.snus) || 0, buf: tall(o.buf) || 0, mal: tall(o.mal) || 0, per,
-    faste: liste(o.faste).filter(f => f && f.id && f.n && tall(f.b)).map(f => ({id: String(f.id), n: String(f.n), b: f.b, f: [1, 3, 12].includes(f.f) ? f.f : 1, d: Math.max(1, Math.min(31, Math.round(f.d) || 1)), m: Math.max(1, Math.min(12, Math.round(f.m) || 1)), t: f.t === 'Regning' ? 'Regning' : 'Abonnement', k: !!f.k, bet: liste(f.bet).map(String)}))};
+    faste: liste(o.faste).filter(f => f && f.id && f.n && tall(f.b)).map(f => ({id: String(f.id), n: String(f.n), b: f.b, f: [1, 3, 12].includes(f.f) || f.f === 0 && DT.test(f.dato) ? f.f : 1, dato: f.f === 0 && DT.test(f.dato) ? f.dato : null, d: Math.max(1, Math.min(31, Math.round(f.d) || 1)), m: Math.max(1, Math.min(12, Math.round(f.m) || 1)), t: f.t === 'Regning' ? 'Regning' : 'Abonnement', k: !!f.k, bet: liste(f.bet).map(String)}))};
 }
 let S; try { S = rens(JSON.parse(les(LAGER))); } catch {} S ||= {v: 1, ferdig: true, show: true, lapp: 0, reg: [], list: [], kv: [], kopiT: null, oko: null};
 let nokkel = les(NLAGER) || '', lagret = true;
@@ -431,6 +431,9 @@ const laget = k => Number(k.id.slice(1)) || 0;
 // Alle forfall for en fast utgift fra og med a, til b
 function forfall(f, a, b) {
   const ut = [];
+  if (!f.f) {     // engangsregning. Var forfallet passert da den ble ført, regnes den fra den dagen
+    const ført = iso(new Date(laget(f))), t = f.dato < ført ? ført : f.dato, d = fraIso(t); return d >= a && d < b ? [{f, d, t, bet: f.bet.includes(t)}] : ut;
+  }
   for (let m = new Date(a.getFullYear(), a.getMonth(), 1); m < b; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
     const d = paa(m.getFullYear(), m.getMonth(), f.d); if (d >= a && d < b && (m.getMonth() + 1 - f.m) % f.f === 0) ut.push({f, d, t: iso(d), bet: f.bet.includes(iso(d))});
   }
@@ -480,14 +483,14 @@ function hjem() {
   const O = S.oko; $('fordelt').hidden = !O;
   if (!O) {
     $('igjen').textContent = 'Kom i gang'; $('til').textContent = 'Se hva du har igjen til neste lønning';
-    $('hj').innerHTML = `<div class="kort"><b>Fyll inn lønningsdag og saldo</b><p>Så regner appen ut hva du har igjen, og hva du kan bruke per dag. Legg etterpå inn regninger og abonnementer under Faste.</p><div class="btns"><button class="main" data-v="set">Sett opp økonomien</button></div></div><div class="to" style="margin-top:14px"><button class="ghost" data-kjop>Legg inn kjøp</button><button class="ghost" data-v="list">Handleliste</button></div>`; return;
+    $('hj').innerHTML = `<div class="kort"><b>Fyll inn lønningsdag og saldo</b><p>Så regner appen ut hva du har igjen, og hva du kan bruke per dag. Legg etterpå inn regninger og abonnementer under Faste.</p><div class="btns"><button class="main" data-v="set">Sett opp økonomien</button></div></div><div class="to" style="margin-top:14px"><button class="ghost" data-kjop>Legg inn utgift</button><button class="ghost" data-v="list">Handleliste</button></div>`; return;
   }
   const r = regn(), t = Math.max(1, r.igjen), uv = Math.min(r.ukepott - r.uke, r.mat), tom = r.tempo > 0 ? r.fritt / r.tempo : 1e9;
   $('igjen').textContent = kk(r.igjen); $('til').textContent = `${r.dager} ${r.dager === 1 ? 'dag' : 'dager'} til ${langD(r.b)}. ${O.faste.length ? 'Alt fast er trukket fra.' : 'Faste utgifter er ikke lagt inn ennå.'}`;
   $('sm').style.width = r.mat / t * 100 + '%'; $('ss').style.width = r.snr / t * 100 + '%'; $('sf').style.width = Math.max(0, r.fritt) / t * 100 + '%';
   $('lbl').innerHTML = [O.mat && [r.mat, 'til mat'], O.snus && [r.snr, 'til snus'], [r.fritt, r.fritt > 0 ? `fritt, ${kk(r.fritt / r.dager)} per dag` : 'fritt']].filter(Boolean).map(([n, l]) => `<span><b>${kk(n)}</b><small>${l}</small></span>`).join('');
   const kort = (o, kl = '') => `<div class="kort ${kl}">${o}</div>`, topp = (a, b) => `<div class="row"><b>${a}</b><b class="num">${b}</b></div>`, strek = (n, av, st = '') => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, n / Math.max(1, av) * 100))}%${st}"></i></div>`;
-  let h = '<div class="to" style="margin-top:16px"><button class="main stor" data-kjop>Legg inn kjøp</button><button class="ghost stor" data-v="list">Handleliste</button></div>';
+  let h = '<div class="to" style="margin-top:16px"><button class="main stor" data-kjop>Legg inn utgift</button><button class="ghost stor" data-v="list">Handleliste</button></div>';
   if (O.unntak === undefined) h += kort('<b>Sjekk lønningsdatoene dine</b><p>Nå kan noen måneder ha en annen lønningsdag. Se over forslaget og trykk Lagre.</p><div class="btns"><button class="main" data-v="set">Til oppsett</button></div>', 'adv');
   if (r.P.ny) {
     h += kort(`<b>Har lønna kommet?</b><p>${vanlig() ? `Tallet over er et anslag med ${kk(vanlig())} i lønn. ` : 'Tallet over er uten lønn. '}Legg inn det du fikk, så blir det riktig.</p>${langPer(r)}${sistePer(r)}<div class="btns"><button class="main" data-lonn>Legg inn lønna</button></div>`, 'adv');
@@ -500,7 +503,7 @@ function hjem() {
   h += kort(topp('Buffer', kk(O.buf)) + (O.mal ? strek(O.buf, O.mal) : '') + `<div class="row"><small>${O.mal ? 'Mål ' + kk(O.mal) : 'Sett et mål under Oppsett'}</small><button class="ghost" data-buf>Sett av eller bruk</button></div>`);
   const ute = [...(r.gk > 0 && !r.P.gkb ? [`<li><button class="chk" data-gk aria-pressed="false" aria-label="Betalt: Kredittregning"><i></i></button><span class="info"><b>Kredittregning</b><small>fra forrige periode</small></span><span class="num">${kk(r.gk)}</span></li>`] : []), ...r.ute.map(({f, d, t}) => `<li><button class="chk" data-bet="${esc(f.id)}|${t}" aria-pressed="false" aria-label="Betalt: ${esc(f.n)}"><i></i></button><span class="info"><b>${esc(f.n)}</b><small>${langD(d)}</small></span><span class="num">${kk(f.b)}</span></li>`)];
   h += `<h2 class="sec">Kommer før lønning</h2><ul>${ute.join('') || `<li class="empty">${O.faste.length ? 'Alt er betalt.' : 'Legg inn regninger og abonnementer under Faste.'}</li>`}</ul>`;
-  const stor = O.faste.filter(f => f.f > 1).flatMap(f => forfall(f, r.b, flyttP(r.b, 1)));
+  const stor = O.faste.filter(f => f.f !== 1).flatMap(f => forfall(f, r.b, flyttP(r.b, 1)));
   if (stor.length) h += kort(`<b>Kommer i neste periode</b><p>${stor.map(x => `${esc(x.f.n)} ${kk(x.f.b)}, ${langD(x.d)}`).join('<br>')}</p>`);
   h += kort(`<div class="row"><span><b>Stemmer det med banken?</b><br><small>Appen tror det står ${kk(r.saldo)} på kontoen.</small></span><button class="ghost" data-saldo>Oppdater</button></div>`);
   if (S.kv.length >= 5 && Date.now() - (S.kopiT || 0) > 30 * DAG) h += kort(`<div class="row"><span><b>Ta en sikkerhetskopi</b><br><small>${S.kopiT ? 'Det er over en måned siden sist.' : 'Alt ligger bare på denne telefonen.'}</small></span><button class="ghost" data-kopi>Lagre kopi</button></div>`, 'adv');
@@ -516,14 +519,23 @@ function sistePer(r) {
   return `<p style="margin-top:8px">Forrige periode brukte du ${kk(summ(f, ksum))}${st.length ? '. Mest på: ' + st.join(', ') : ''}.</p>`;
 }
 
+// Regninger som bare kommer én gang
+function engangs(E) {
+  const r = regn(), a = r.key, b = iso(r.b), dt = f => forfall(f, new Date(2000, 0, 1), new Date(2100, 0, 1))[0], L = E.map(f => dt(f)).sort((x, y) => x.d - y.d);
+  const naa = L.filter(x => x.t >= a && x.t < b), sen = L.filter(x => x.t >= b), gml = L.filter(x => x.t < a).reverse(), i = iso(r.i);
+  const rad = x => `<li><button class="info" data-er="${esc(x.f.id)}"><b>${esc(x.f.n)}</b><small>forfall ${langD(fraIso(x.f.dato))}${x.bet || x.t < i ? ' · betalt' : ''}</small></button><span class="num">${kk(x.f.b)}</span></li>`;
+  return `<div class="row sec"><h2>Andre regninger</h2><b class="num">${kk(summ(naa, x => x.f.b))}</b></div><small>${kortD(r.a)} – ${kortD(plussD(r.b, -1))}</small><ul>${naa.map(rad).join('') || '<li class="empty">Ingen denne perioden.</li>'}</ul>`
+    + (sen.length ? `<h2 class="sec">Etter neste lønning</h2><ul>${sen.map(rad).join('')}</ul>` : '') + `<div class="btns"><button class="ghost" data-nyreg>Legg inn engangsregning</button></div>` + (gml.length ? `<details><summary><b>Tidligere regninger</b></summary><ul>${gml.map(rad).join('')}</ul></details>` : '');
+}
+
 function faste() {
-  const F = S.oko?.faste || [], so = t => F.filter(f => f.t === t).sort((a, b) => md(b) - md(a)), ab = so('Abonnement'), re = so('Regning'), am = summ(ab, md), ku = summ(ab.filter(f => f.k), md);
+  const alle = S.oko?.faste || [], F = alle.filter(f => f.f), so = t => F.filter(f => f.t === t).sort((a, b) => md(b) - md(a)), ab = so('Abonnement'), re = so('Regning'), am = summ(ab, md), ku = summ(ab.filter(f => f.k), md);
   const mn = m => new Date(2026, m - 1, 1).toLocaleDateString('nb-NO', {month: 'long'});
   $('nyf').disabled = false; $('fsum').textContent = kk(am) + '/md.'; $('fsub').textContent = `${kk(am * 12)} i året, fordelt på ${ab.length} ${ab.length === 1 ? 'abonnement' : 'abonnementer'}`;
   const rad = f => `<li><button class="info" data-f="${esc(f.id)}"><b>${esc(f.n)}</b><small>${f.f === 1 ? `trekkes den ${f.d}.` : `${kk(f.b)} ${f.f === 3 ? 'hvert kvartal' : 'i året'}, ${f.f === 3 ? 'blant annet i' : 'i'} ${mn(f.m)}`}</small></button><span class="num">${kk(md(f))}</span>${f.t === 'Abonnement' ? `<button class="mrk" data-k="${esc(f.id)}" aria-pressed="${f.k}">${f.k ? 'Kutte' : 'Kutte?'}</button>` : ''}</li>`;
   $('fa').innerHTML = !S.oko ? '<div class="kort"><b>Sett opp økonomien først</b><p>Da vet appen når du får lønn, og hvilke trekk som kommer før det.</p><div class="btns"><button class="main" data-v="set">Til oppsett</button></div></div>' :
     (ab.length ? `<div class="kort ${ku ? 'adv' : ''}"><b>${ku ? `Kutter du de merkede, sparer du ${kk(ku)} i måneden.` : 'Bruker du alle sammen?'}</b><p>${ku ? `Det blir ${kk(ku * 12)} i året.` : 'Trykk «Kutte?» på dem du er usikker på, så ser du hva du sparer.'}</p></div>` : '')
-    + `<h2 class="sec">Abonnementer</h2><ul>${ab.map(rad).join('') || '<li class="empty">Ingen ennå.</li>'}</ul><div class="row sec"><h2>Regninger</h2><b class="num">${kk(summ(re, md))}/md.</b></div><ul>${re.map(rad).join('') || '<li class="empty">Ingen ennå.</li>'}</ul><div class="kort row"><b>Alt fast til sammen</b><b class="num">${kk(summ(F, md))}/md.</b></div>`;
+    + `<h2 class="sec">Abonnementer</h2><ul>${ab.map(rad).join('') || '<li class="empty">Ingen ennå.</li>'}</ul><div class="row sec"><h2>Faste regninger</h2><b class="num">${kk(summ(re, md))}/md.</b></div><ul>${re.map(rad).join('') || '<li class="empty">Ingen ennå.</li>'}</ul><div class="kort row"><b>Alt fast til sammen</b><b class="num">${kk(summ(F, md))}/md.</b></div>` + engangs(alle.filter(f => !f.f));
   $('nyf').parentElement.hidden = !S.oko;
 }
 
@@ -531,17 +543,29 @@ function faste() {
 let betaling = 'konto', jg = 'Dagligvarer';
 const visBetaling = () => { for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === betaling); };
 const JK = ['Dagligvarer', 'Fastfood', SNUS, 'Transport', 'Klær', 'Hjem', 'Moro', 'Annet'];
+let jt = 'kjop', jr = null;       // kjøp eller regning, og regningen som rettes
 function visKjop() {
+  const reg = jt === 'reg'; for (const b of $('j-t').children) b.setAttribute('aria-pressed', b.dataset.jt === jt);
+  $('j-t').hidden = !S.oko || !!jr; $('j-kb').hidden = $('j-mb').hidden = reg; $('j-k').hidden = reg; $('j-fast').hidden = !reg || !!jr; $('j-s').hidden = !jr;
+  $('kjh').textContent = jr ? 'Rett regning' : 'Legg inn utgift'; $('j-nl').textContent = reg ? 'Hva gjelder det?' : 'Hva kjøpte du?'; $('j-n').placeholder = reg ? 'F.eks. tannlege' : 'Valgfritt'; $('j-dl').textContent = reg ? 'Forfall' : 'Dato';
   $('j-g').innerHTML = JK.map(g => `<button type="button" class="ghost" data-jg="${g}" aria-pressed="${g === jg}">${g}</button>`).join(''); visBetaling();
   if (!S.oko) return $('j-i').textContent = '';
   const n = num($('j-b').value) || 0, r = regn(), p = pott({g: jg});
+  if (reg) { const t = $('j-d').value || iso(new Date()); return $('j-i').textContent = jr ? '' : t >= iso(r.b) ? `Forfaller etter neste lønning ${langD(r.b)}, så den trekkes fra i neste periode.` : `Etter dette: ${kk(r.igjen - n)} igjen til lønning.`; }
   $('j-i').textContent = betaling === 'kreditt' ? `Dette tas fra neste lønning. Da er ${kk(r.kred + n)} av den alt brukt.` : p === 'mat' && S.oko.mat ? `Etter dette: ${kk(Math.min(r.ukepott - r.uke, r.mat) - n)} igjen til mat denne uka.` : p === 'snus' && S.oko.snus ? `Etter dette: ${kk(Math.min(r.sn, r.snr) - n)} igjen på snuskontoen.` : n > r.fritt && (S.oko.mat || S.oko.snus) ? `Du har ${kk(Math.max(0, r.fritt))} fritt. ${kk(n - Math.max(0, r.fritt))} tas fra det som er satt av til mat og snus.` : `Etter dette: ${kk((r.fritt - n) / r.dager)} fritt per dag.`;
 }
-function aapneKjop(t) { jg = 'Dagligvarer'; betaling = 'konto'; $('j-b').value = $('j-n').value = ''; $('j-d').value = t || iso(new Date()); visKjop(); $('kj').showModal(); $('j-b').focus(); }
-$('nytt').onclick = () => aapneKjop(dag); $('j-b').oninput = visKjop;
+function aapneKjop(t, type = 'kjop', f = null) { jt = type; jr = f && f.id; jg = 'Dagligvarer'; betaling = 'konto'; $('j-b').value = $('j-n').value = ''; $('j-d').value = t || iso(new Date()); if (f) { $('j-b').value = krk(f.b); $('j-n').value = f.n; $('j-d').value = f.dato; } visKjop(); $('kj').showModal(); $('j-b').focus(); }
+$('nytt').onclick = () => aapneKjop(dag); $('j-b').oninput = $('j-d').oninput = visKjop;
+$('j-fast').onclick = () => { const n = $('j-n').value.trim(), b = $('j-b').value, d = Number(($('j-d').value || iso(new Date())).slice(8)); $('kj').close(); aapneFast(); $('f-n').value = n; $('f-b').value = b; $('f-d').value = d; $('f-t').value = 'Regning'; };
+$('j-s').onclick = () => { const o = kopi(), f = S.oko.faste.find(f => f.id === jr); S.oko.faste = S.oko.faste.filter(f => f.id !== jr); $('kj').close(); draw(); toast(f.n + ' er slettet', o); };
 $('j-k').onclick = () => { $('kj').close(); aapneKv({...nyKv([{id: null, n: $('j-n').value.trim(), g: jg, q: 1, p: num($('j-b').value)}]), t: $('j-d').value || iso(new Date()), m: betaling}, 'Legg inn kvittering'); };
 $('kjf').onsubmit = e => {
   e.preventDefault(); const p = num($('j-b').value); if (!p) return $('j-b').focus();
+  if (jt === 'reg') {
+    const o = kopi(), x = {n: $('j-n').value.trim() || 'Regning', b: p, dato: $('j-d').value || iso(new Date())}, f = S.oko.faste.find(f => f.id === jr);
+    if (f) Object.assign(f, x, {bet: f.dato === x.dato ? f.bet : []}); else S.oko.faste.push({id: 'f' + Date.now(), f: 0, d: 1, m: 1, t: 'Regning', k: false, bet: [], ...x});
+    $('kj').close(); draw(); return toast(`${x.n}, ${kk(p)} lagt inn blant regningene`, o);
+  }
   const o = kopi(), n = $('j-n').value.trim(); S.kv.push({...nyKv([{id: null, n: n || jg, g: jg, q: 1, p, pant: 0}]), t: $('j-d').value || iso(new Date()), m: betaling});
   $('kj').close(); draw(); toast(`${n || jg}, ${kk(p)} lagt inn`, o);
 };
@@ -580,7 +604,7 @@ const numS = t => { const n = num(t.replace(/[-−–]/g, '')); return n != null
 $('saf').onsubmit = e => { e.preventDefault(); const n = numS($('s-b').value); if (n == null) return $('s-b').focus(); const o = kopi(); settSaldo(n, num($('s-k').value) || 0, regn()); $('sa').close(); draw(); toast('Saldoen er oppdatert', o); };
 
 function okoKlikk(D) {
-  if ('kjop' in D) aapneKjop(); if (D.jg) { jg = D.jg; visKjop(); } if (D.m) { betaling = D.m; if ($('kj').open) visKjop(); else visBetaling(); }
+  if ('kjop' in D) aapneKjop(); if (D.jt) { jt = D.jt; visKjop(); } if ('nyreg' in D) aapneKjop(null, 'reg'); if (D.er) aapneKjop(null, 'reg', S.oko.faste.find(f => f.id === D.er)); if (D.jg) { jg = D.jg; visKjop(); } if (D.m) { betaling = D.m; if ($('kj').open) visKjop(); else visBetaling(); }
   if (D.va) { $('f-n').value = D.va; $('f-t').value = D.t; $('f-b').focus(); } if (D.f) aapneFast(S.oko.faste.find(f => f.id === D.f));
   if (D.k) { const f = S.oko.faste.find(f => f.id === D.k); f.k = !f.k; draw(); }
   if (D.bet) { const o = kopi(), n = D.bet.lastIndexOf('|'), f = S.oko.faste.find(f => f.id === D.bet.slice(0, n)); f.bet = [...f.bet, D.bet.slice(n + 1)].slice(-6); draw(); toast(f.n + ' er betalt', o); }
