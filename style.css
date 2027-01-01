@@ -108,3 +108,8 @@ nav div{grid-template-columns:repeat(5,1fr)}nav button{padding:0 2px;font-size:1
 .mrk{flex:none;font-size:14px;font-weight:600;padding:0 10px;background:var(--soft)}.mrk[aria-pressed=true]{background:var(--tag);color:var(--tagink)}
 #j-b,#l-b{font-size:34px;font-weight:800;min-height:68px}#of label{display:block;font-weight:600;margin:14px 0 4px}
 #o-um{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+
+/* Meny med ikoner, samme stil som i LevelUP */
+nav div{padding:0}nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:64px;padding:0;border-radius:0;font-size:12px;font-weight:500}
+nav [aria-current=page]{background:none;font-weight:700}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
