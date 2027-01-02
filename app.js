@@ -407,7 +407,7 @@ function forbruk() {
   const mx = Math.max(1, ...Object.values(pd)), idag = iso(new Date());
   $('kal').innerHTML = ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'].map(d => `<small>${d}</small>`).join('') + '<span></span>'.repeat((a.getDay() + 6) % 7) + Array.from({length: mellom(a, b)}, (_, n) => {
     const d = plussD(a, n), t = iso(d), v = pd[t];
-    return `<button data-dag="${t}" aria-pressed="${t === dag}" aria-label="${dnavn(t)}${v == null ? ', ingen kjøp' : ', ' + hele(v) + ' kroner'}" class="${t === idag ? 'idag' : ''}"${v == null ? '' : ` style="background:color-mix(in srgb,var(--tag) ${Math.round(25 + 75 * Math.max(0, v) / mx)}%,var(--bg));${v / mx > .35 ? 'color:var(--tagink)' : ''}"`}><span>${a.getDate() > 1 && (!n || d.getDate() === 1) ? kortD(d) : d.getDate()}</span><b>${v == null ? '' : hele(v)}</b></button>`;
+    return `<button data-dag="${t}" aria-pressed="${t === dag}" aria-label="${dnavn(t)}${v == null ? ', ingen kjøp' : ', ' + hele(v) + ' kroner'}" class="${t === idag ? 'idag ' : ''}${v == null ? '' : 'har'}"${v == null ? '' : ` style="--mye:${Math.round(14 + 24 * Math.max(0, v) / mx)}%"`}><span>${a.getDate() > 1 && (!n || d.getDate() === 1) ? kortD(d) : d.getDate()}</span><b>${v == null ? '' : hele(v)}</b></button>`;
   }).join('');
   // hva pengene gikk til
   const vis = dag ? alle.filter(k => k.t === dag) : alle, kat = {}, legg = (g, n, q, s) => { const c = kat[g] ||= {s: 0, v: new Map()}, key = n.toLowerCase(), x = c.v.get(key) || {n, q: 0, s: 0}; x.q += q; x.s += s; c.s += s; c.v.set(key, x); };
@@ -488,7 +488,7 @@ function hjem() {
   const r = regn(), t = Math.max(1, r.igjen), uv = Math.min(r.ukepott - r.uke, r.mat), tom = r.tempo > 0 ? r.fritt / r.tempo : 1e9;
   $('igjen').textContent = kk(r.igjen); $('til').textContent = `${r.dager} ${r.dager === 1 ? 'dag' : 'dager'} til ${langD(r.b)}. ${O.faste.length ? 'Alt fast er trukket fra.' : 'Faste utgifter er ikke lagt inn ennå.'}`;
   $('sm').style.width = r.mat / t * 100 + '%'; $('ss').style.width = r.snr / t * 100 + '%'; $('sf').style.width = Math.max(0, r.fritt) / t * 100 + '%';
-  $('lbl').innerHTML = [O.mat && [r.mat, 'til mat'], O.snus && [r.snr, 'til snus'], [r.fritt, r.fritt > 0 ? `fritt, ${kk(r.fritt / r.dager)} per dag` : 'fritt']].filter(Boolean).map(([n, l]) => `<span><b>${kk(n)}</b><small>${l}</small></span>`).join('');
+  $('lbl').innerHTML = [O.mat && [r.mat, 'til mat', 'mat'], O.snus && [r.snr, 'til snus', 'snus'], [r.fritt, r.fritt > 0 ? `fritt, ${kk(r.fritt / r.dager)} per dag` : 'fritt', 'fritt']].filter(Boolean).map(([n, l, p]) => `<span><b>${kk(n)}</b><small><i class="p-${p}"></i>${l}</small></span>`).join('');
   const kort = (o, kl = '') => `<div class="kort ${kl}">${o}</div>`, topp = (a, b) => `<div class="row"><b>${a}</b><b class="num">${b}</b></div>`, strek = (n, av, st = '') => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, n / Math.max(1, av) * 100))}%${st}"></i></div>`;
   let h = '<div class="to" style="margin-top:16px"><button class="main stor" data-kjop>Legg inn utgift</button><button class="ghost stor" data-v="list">Handleliste</button></div>';
   if (O.unntak === undefined) h += kort('<b>Sjekk lønningsdatoene dine</b><p>Nå kan noen måneder ha en annen lønningsdag. Se over forslaget og trykk Lagre.</p><div class="btns"><button class="main" data-v="set">Til oppsett</button></div>', 'adv');
@@ -498,7 +498,7 @@ function hjem() {
   else if (r.mangler >= 1) h += kort(`<b>Det mangler ${kk(r.mangler)} for å dekke ${O.mat && O.snus ? 'mat og snus' : O.mat ? 'maten' : 'snusen'} fram til lønning.</b><p>Det frie beløpet er brukt opp. ${O.mat && O.snus ? 'Maten dekkes først, så snusen får det som er igjen.' : ''}${O.buf ? ` Bufferen har ${kk(O.buf)}.` : ''}</p>`, 'adv');
   else if (r.gaatt >= 3) h += tom < r.dager ? kort(`<b>Med dette tempoet er det tomt ${Math.ceil(r.dager - tom)} ${Math.ceil(r.dager - tom) === 1 ? 'dag' : 'dager'} før lønning.</b><p>Holder du deg under ${kk(Math.max(0, r.fritt / r.dager))} per dag, går det i hop.</p>`, 'adv') : kort(`<b>Du ligger godt an.</b><p>Med dette tempoet har du ca. ${kk(r.fritt - r.tempo * r.dager)} igjen på lønningsdagen.</p>`, 'ok');
   if (O.mat) h += kort(topp('Mat denne uka', uv >= 0 ? kk(uv) + ' igjen' : kk(-uv) + ' over') + strek(r.uke, r.ukepott) + `<small>Brukt ${kk(r.uke)} av ${kk(r.ukepott)} fram til ${langD(r.sist)}${r.ukepott - r.uke > r.mat + .5 ? `. Budsjettet har ${kk(r.ukepott - r.uke)} igjen, men pengene rekker ikke` : ''}</small>`);
-  if (O.snus) h += kort(topp('Snuskonto', r.sn >= 0 ? kk(r.snr) + ' igjen' : kk(-r.sn) + ' over') + strek(r.snusPott - r.snr, r.snusPott, ';background:#3fb0a5') + `<small>Brukt ${kk(r.snusBrukt)} av ${kk(r.snusPott)} fram til lønning${r.sn > r.snr + .5 ? `. ${kk(r.sn - r.snr)} av potten mangler dekning` : ''}</small>`);
+  if (O.snus) h += kort(topp('Snuskonto', r.sn >= 0 ? kk(r.snr) + ' igjen' : kk(-r.sn) + ' over') + strek(r.snusPott - r.snr, r.snusPott, ';background:var(--snus)') + `<small>Brukt ${kk(r.snusBrukt)} av ${kk(r.snusPott)} fram til lønning${r.sn > r.snr + .5 ? `. ${kk(r.sn - r.snr)} av potten mangler dekning` : ''}</small>`);
   h += kort(topp('Brukt av neste lønning', kk(r.kred)) + `<p>${r.kred > 0 ? vanlig() ? `Med vanlig lønn starter neste periode med ${kk(vanlig() - r.kred)} i stedet for ${kk(vanlig())}.` : 'Dette trekkes fra når lønna kommer.' : 'Ingenting på kreditt. Hele neste lønning er din.'}</p>`, r.kred > 0 ? 'adv' : 'ok');
   h += kort(topp('Buffer', kk(O.buf)) + (O.mal ? strek(O.buf, O.mal) : '') + `<div class="row"><small>${O.mal ? 'Mål ' + kk(O.mal) : 'Sett et mål under Oppsett'}</small><button class="ghost" data-buf>Sett av eller bruk</button></div>`);
   const ute = [...(r.gk > 0 && !r.P.gkb ? [`<li><button class="chk" data-gk aria-pressed="false" aria-label="Betalt: Kredittregning"><i></i></button><span class="info"><b>Kredittregning</b><small>fra forrige periode</small></span><span class="num">${kk(r.gk)}</span></li>`] : []), ...r.ute.map(({f, d, t}) => `<li><button class="chk" data-bet="${esc(f.id)}|${t}" aria-pressed="false" aria-label="Betalt: ${esc(f.n)}"><i></i></button><span class="info"><b>${esc(f.n)}</b><small>${langD(d)}</small></span><span class="num">${kk(f.b)}</span></li>`)];
@@ -638,6 +638,10 @@ $('nform').onsubmit = e => {
   nokkel = v; $('nokkel').value = ''; try { localStorage.setItem(NLAGER, v); } catch {} draw(); toast('Nøkkelen er lagret');
 };
 $('nslett').onclick = () => { nokkel = ''; try { localStorage.removeItem(NLAGER); } catch {} draw(); toast('Nøkkelen er slettet'); };
+// Tema: lyst eller mørkt. Valget huskes på telefonen.
+const visTema = () => { const m = document.documentElement.dataset.tema === 'mork'; $('temab').checked = m; $('temat').textContent = m ? 'Skru av for lyst tema' : 'Skru på for mørkt tema'; document.querySelector('meta[name=theme-color]').content = m ? '#17212b' : '#d5e0df'; };
+$('temab').onchange = e => { const t = e.target.checked ? 'mork' : 'lys'; document.documentElement.dataset.tema = t; try { localStorage.setItem('handleapp-tema', t); } catch {} visTema(); };
+visTema();
 $('showp').onchange = e => { S.show = e.target.checked; draw(); };
 $('eksport').onclick = async () => {
   const t = new Date(), navn = `handlapp-${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.json`;

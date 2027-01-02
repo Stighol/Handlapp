@@ -5,13 +5,23 @@
 <title>Handlapp</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#86204f">
+<meta name="theme-color" content="#d5e0df">
+<script>
+// Velger tema før siden tegnes, så den ikke blinker. Uten eget valg følger appen telefonen.
+{
+  let t = null; try { t = localStorage.getItem('handleapp-tema'); } catch {}
+  if (t !== 'lys' && t !== 'mork') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'mork' : 'lys';
+  document.documentElement.dataset.tema = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'mork' ? '#17212b' : '#d5e0df';
+}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Handlapp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <header><div class="w">
@@ -54,12 +64,13 @@
   </section>
 
   <section id="v-set" hidden>
+    <div class="box row"><label for="temab"><b>Mørkt tema</b><br><small id="temat"></small></label><input id="temab" type="checkbox" role="switch" class="bryter"></div>
     <div class="box"><h2>Økonomi</h2><p>Beløpene lagres bare på denne telefonen.</p>
       <form id="of">
         <label for="o-dag">Hvilken dag i måneden får du lønn?</label><input id="o-dag" inputmode="numeric" placeholder="1–31">
         <label for="o-ud">Noen måneder kommer den en annen dag</label><input id="o-ud" inputmode="numeric" placeholder="La stå tomt hvis nei"><small>Velg hvilke måneder det gjelder:</small>
         <div class="seg" id="o-um"></div>
-        <div class="row" style="margin-top:14px"><label for="o-helg" style="margin:0">Er det helg, kommer lønna fredagen før</label><input id="o-helg" type="checkbox"></div>
+        <div class="row" style="margin-top:14px"><label for="o-helg" style="margin:0">Er det helg, kommer lønna fredagen før</label><input id="o-helg" type="checkbox" role="switch" class="bryter"></div>
         <div id="o-start"><label for="o-saldo">Står på kontoen nå</label><input id="o-saldo" inputmode="decimal"><small>Uten sparepenger og buffer.</small>
         <label for="o-kr0">Brukt på kreditt, betales av neste lønning</label><input id="o-kr0" inputmode="decimal" placeholder="0"></div>
         <label for="o-mat">Mat og dagligvarer per uke</label><input id="o-mat" inputmode="decimal" placeholder="0">
@@ -72,11 +83,11 @@
     <div class="box"><h2>API-nøkkel fra Kassalapp</h2><p id="nstatus"></p>
       <form class="add" id="nform"><input id="nokkel" type="password" autocomplete="off" placeholder="Lim inn nøkkelen" aria-label="API-nøkkel"><button class="main">Lagre</button></form>
       <button class="ghost" id="nslett">Slett nøkkelen</button></div>
-    <div class="box row"><label for="showp"><b>Vis priser</b><br><small>Slå av for en helt enkel liste</small></label><input id="showp" type="checkbox"></div>
+    <div class="box row"><label for="showp"><b>Vis priser</b><br><small>Slå av for en helt enkel liste</small></label><input id="showp" type="checkbox" role="switch" class="bryter"></div>
     <div class="box"><h2>Sikkerhetskopi</h2><p>Lista, varene, kvitteringene og økonomien ligger bare på denne telefonen. Ta en kopi av og til. Nøkkelen er ikke med.</p>
       <div class="btns"><button class="ghost" id="eksport">Lagre kopi</button><button class="ghost" id="importb">Hent inn kopi</button></div>
       <input id="importf" type="file" accept=".json,application/json" hidden></div>
-    <div class="box"><h2>Om prisene</h2><p>Din egen pris går alltid først. Ellers bruker appen et anslag: midtprisen fra butikkene som har ferske priser i Kassalapp. Rema 1000, Kiwi og Coop har ikke det, så rett prisen når du ser den i butikken. Trykk på den gule prislappen og skriv hylleprisen. Panten legges til for seg.</p></div>
+    <div class="box"><h2>Om prisene</h2><p>Din egen pris går alltid først. Ellers bruker appen et anslag: midtprisen fra butikkene som har ferske priser i Kassalapp. Rema 1000, Kiwi og Coop har ikke det, så rett prisen når du ser den i butikken. Trykk på prislappen og skriv hylleprisen. Panten legges til for seg.</p></div>
   </section>
 </main>
 
@@ -180,7 +191,7 @@
   <div class="btns"><button class="main">Lagre</button><button type="button" class="ghost" id="lslett">Fjern</button><button type="button" class="ghost" id="lx">Avbryt</button></div>
 </form></dialog>
 
-<script src="leser.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="leser.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
