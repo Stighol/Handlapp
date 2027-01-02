@@ -7,7 +7,7 @@
   --aksent: #3f6350; --pa-aksent: #fff; --flate: #e6ebe2; --felt: #fff; --feltkant: #6f7f76; --linje: #d9ddd3; --kant: #a9b5ab; --overstrek: #22302a; --toppstrek: transparent;
   --knappkant: #3f6350; --knapptekst: #3f6350; --valgkant: #a9b5ab; --valgt: #3f6350; --pa-valgt: #fff; --valgt-kant: #3f6350;
   --meny: #fff; --menykant: #c3cbc0; --menytekst: #5b6861; --menyvalgt: #2f4e3e;
-  --pris: #d3dfd0; --pris-tekst: #22302a; --spor: #c3cbc0; --stolpe: #3f6350; --mat: #3f6350; --snus: #7f9270; --fritt: #fff;
+  --pris: #d3dfd0; --pris-tekst: #22302a; --spor: #c3cbc0; --stolpe: #55635c; --mat: #3f6350; --snus: #7f9270; --fritt: #fff;
   --slett: #8a2f22; --varsel: #93483a; --beskjed: #22302a; --pa-beskjed: #fff; --beskjedlenke: #cfe3d4; --fokus: #2b6cb0; --slor: rgb(34 48 42 / .55);
   --hj: 8px; --hj-boks: 10px; --hj-dialog: 16px; --marg: 20px;
   --skrift: "Schibsted Grotesk", system-ui, sans-serif; --str: 17px; --tittel: 34px; --tung: 700;
@@ -18,7 +18,7 @@
   --aksent: #efb562; --pa-aksent: #1b1a14; --flate: #2a3946; --felt: #0f171e; --feltkant: #60717f; --linje: #31404d; --kant: #60717f; --overstrek: transparent; --toppstrek: #31404d;
   --knappkant: #60717f; --knapptekst: #edf0ee; --valgkant: #60717f; --valgt: #2a3946; --pa-valgt: #edf0ee; --valgt-kant: #efb562;
   --meny: #0f171e; --menykant: transparent; --menytekst: #c3cdd3; --menyvalgt: #efb562;
-  --pris: #2a3946; --pris-tekst: #edf0ee; --spor: #40515f; --stolpe: #7fa6bf; --mat: #efb562; --snus: #9fd3c0; --fritt: #7fa6bf;
+  --pris: #2a3946; --pris-tekst: #edf0ee; --spor: #40515f; --stolpe: #aebbc4; --mat: #efb562; --snus: #9fd3c0; --fritt: #7fa6bf;
   --slett: #ff9d8a; --varsel: #efb562; --beskjed: #2a3946; --pa-beskjed: #edf0ee; --beskjedlenke: #efb562; --fokus: #efb562; --slor: rgb(15 23 30 / .7);
   --hj: 12px; --hj-boks: 12px; --hj-dialog: 16px; --marg: 20px;
   --skrift: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; --str: 16px; --tittel: 28px; --tung: 600;
@@ -88,6 +88,7 @@ header .w:not(:has(> div:not([hidden]))) h1 { font-size: var(--tittel); font-wei
 .sum { margin-top: 4px; font-size: 46px; font-weight: var(--tung); line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bar { height: 10px; margin: 12px 0 8px; border-radius: 5px; background: var(--spor); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--stolpe); transition: width .3s; }
+#fill { background: var(--aksent); }
 .split { display: flex; height: 12px; margin: 12px 0 8px; border-radius: 6px; background: var(--spor); overflow: hidden; }
 .split i { transition: width .3s; }
 #sm, .p-mat { background: var(--mat); } #ss, .p-snus { background: var(--snus); } #sf, .p-fritt { background: var(--fritt); }
